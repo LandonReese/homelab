@@ -4,9 +4,31 @@ set -euo pipefail
 cd "$(dirname "$0")"
 
 MEDIA_PATH=/homelab/media
+REPO_MEDIA="$(cd ../.. && pwd)/media"
 
 if [[ ! -d "${MEDIA_PATH}" ]]; then
   echo "Media directory does not exist: ${MEDIA_PATH}"
+  echo ""
+  if [[ -d "${REPO_MEDIA}" ]]; then
+    echo "Your repo media folder exists at:"
+    echo "  ${REPO_MEDIA}"
+    echo ""
+    echo "Point /homelab/media at it (pick one):"
+    echo ""
+    echo "  sudo mkdir -p /homelab"
+    echo "  sudo ln -sfn ${REPO_MEDIA} ${MEDIA_PATH}"
+    echo ""
+    echo "Or copy files into a new directory:"
+    echo ""
+    echo "  sudo mkdir -p ${MEDIA_PATH}"
+    echo "  sudo chown \$USER:\$USER ${MEDIA_PATH}"
+    echo "  cp -a ${REPO_MEDIA}/. ${MEDIA_PATH}/"
+  else
+    echo "Create it and add your files:"
+    echo ""
+    echo "  sudo mkdir -p ${MEDIA_PATH}"
+    echo "  sudo chown \$USER:\$USER ${MEDIA_PATH}"
+  fi
   exit 1
 fi
 
