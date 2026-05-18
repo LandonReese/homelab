@@ -3,34 +3,24 @@ set -euo pipefail
 
 cd "$(dirname "$0")"
 
-MEDIA_PATH=/homelab/media
-REPO_MEDIA="$(cd ../.. && pwd)/media"
+# Repo media/ only — on your server this is /home/landon/homelab/media
+MEDIA_PATH="$(cd ../.. && pwd)/media"
 
 if [[ ! -d "${MEDIA_PATH}" ]]; then
   echo "Media directory does not exist: ${MEDIA_PATH}"
-  echo ""
-  if [[ -d "${REPO_MEDIA}" ]]; then
-    echo "Your repo media folder exists at:"
-    echo "  ${REPO_MEDIA}"
-    echo ""
-    echo "Point /homelab/media at it (pick one):"
-    echo ""
-    echo "  sudo mkdir -p /homelab"
-    echo "  sudo ln -sfn ${REPO_MEDIA} ${MEDIA_PATH}"
-    echo ""
-    echo "Or copy files into a new directory:"
-    echo ""
-    echo "  sudo mkdir -p ${MEDIA_PATH}"
-    echo "  sudo chown \$USER:\$USER ${MEDIA_PATH}"
-    echo "  cp -a ${REPO_MEDIA}/. ${MEDIA_PATH}/"
-  else
-    echo "Create it and add your files:"
-    echo ""
-    echo "  sudo mkdir -p ${MEDIA_PATH}"
-    echo "  sudo chown \$USER:\$USER ${MEDIA_PATH}"
-  fi
+  echo "Create it in the repo: mkdir -p ${MEDIA_PATH}"
   exit 1
 fi
+
+# docker compose reads MEDIA_PATH from .env in this directory
+touch .env
+if grep -q '^MEDIA_PATH=' .env; then
+  sed -i "s|^MEDIA_PATH=.*|MEDIA_PATH=${MEDIA_PATH}|" .env
+else
+  echo "MEDIA_PATH=${MEDIA_PATH}" >> .env
+fi
+export MEDIA_PATH
+echo "Using media folder: ${MEDIA_PATH}"
 
 if [[ -f .env ]]; then
   # shellcheck disable=SC1091

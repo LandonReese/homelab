@@ -6,7 +6,7 @@ services:
     ports:
       - "127.0.0.1:3333:80"
     volumes:
-      - /homelab/media:/srv
+      - ${MEDIA_PATH}:/srv
       - filebrowser_database:/database
     environment:
       - FB_DATABASE=/database/filebrowser.db
