@@ -3,11 +3,14 @@ services:
     image: filebrowser/filebrowser:v2.62.1
     container_name: media-filebrowser
     restart: unless-stopped
+    env_file: .env
     ports:
       - "3333:80"
+    entrypoint: ["/bin/sh", "/entrypoint.sh"]
     volumes:
       - ${MEDIA_PATH}:/srv
       - filebrowser_database:/database
+      - ./entrypoint.sh:/entrypoint.sh:ro
     environment:
       - FB_DATABASE=/database/filebrowser.db
 
