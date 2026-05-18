@@ -1,6 +1,17 @@
 #!/bin/sh
 set -e
 
+# When run via `docker compose`, env comes from compose. When run manually, load .env.
+if [ -z "${USERNAME:-}" ] || [ -z "${PASSWORD:-}" ]; then
+  env_file="$(dirname "$0")/.env"
+  if [ -f "$env_file" ]; then
+    set -a
+    # shellcheck disable=SC1090
+    . "$env_file"
+    set +a
+  fi
+fi
+
 DB=/database/filebrowser.db
 
 : "${USERNAME:?Set USERNAME in .env}"

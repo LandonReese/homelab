@@ -13,6 +13,8 @@ services:
       - ./entrypoint.sh:/entrypoint.sh:ro
     environment:
       - FB_DATABASE=/database/filebrowser.db
+      - USERNAME=${USERNAME}
+      - PASSWORD=${PASSWORD}
 
 volumes:
   filebrowser_database:
