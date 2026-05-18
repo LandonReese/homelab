@@ -71,5 +71,10 @@ else
 fi
 
 echo ""
-echo "Next: ./serve.sh  (expose on tailnet)"
-echo "Then send your friend the serve URL and their FileBrowser credentials."
+echo "Tailnet access (any device on your tailnet):"
+if ts_ip="$(tailscale ip -4 2>/dev/null)"; then
+  echo "  http://${ts_ip}:3333"
+fi
+echo "  http://$(hostname -s):3333  (if MagicDNS is enabled)"
+echo ""
+echo "Share FileBrowser login credentials with tailnet users."

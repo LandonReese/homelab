@@ -4,7 +4,7 @@ services:
     container_name: media-filebrowser
     restart: unless-stopped
     ports:
-      - "127.0.0.1:3333:80"
+      - "3333:80"
     volumes:
       - ${MEDIA_PATH}:/srv
       - filebrowser_database:/database
