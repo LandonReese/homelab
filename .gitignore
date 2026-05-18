@@ -1,0 +1,5 @@
+# Keep media/ in the repo; do not commit anything placed inside it
+media/*
+!media/.gitkeep
+
+docker/media-server/.env

@@ -1,0 +1,15 @@
+services:
+  filebrowser:
+    image: filebrowser/filebrowser:v2.62.1
+    container_name: media-filebrowser
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:3333:80"
+    volumes:
+      - /homelab/media:/srv
+      - filebrowser_database:/database
+    environment:
+      - FB_DATABASE=/database/filebrowser.db
+
+volumes:
+  filebrowser_database:
