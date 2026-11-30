@@ -17,11 +17,12 @@ all of them into one gpg-encrypted bundle, which you store off the servers.
 | csgo-hub env (DB password…) | server2 `~/csgo-hub/.env` | `env/csgo-hub.env` | see `.env.example` in that repo |
 | legacy filebrowser env | server1 `~/homelab/docker/media-server/.env` | `env/media-server.env` | optional |
 | csfloat-watch API key + Discord webhook | k8s `csfloat-watch/csfloat-watch` (`CSFLOAT_API_KEY`, `DISCORD_WEBHOOK_URL`) | `k8s/` | CSFloat → profile → Developers → API key; Discord channel → Integrations → Webhooks |
-| csfloat-watch image pull | k8s `csfloat-watch/ghcr-pull` (copy of `communication-hub/ghcr-pull`) | `k8s/` | GitHub PAT with `read:packages` |
+| csfloat-watch image pull | k8s `csfloat-watch/ghcr-pull` (docker-registry, ghcr.io) | `k8s/` | GitHub → Settings → Developer settings → Tokens (classic), scope `read:packages` only |
 | Headlamp admin token | k8s `headlamp/headlamp-admin-token` | (none) | regenerated automatically |
 | Filebrowser admin password | Filebrowser DB (PVC) | (none) | printed in the pod log on first start |
 
 **Known gaps**
+- `communication-hub/ghcr-pull` likely holds an expired token: copying it to csfloat-watch could not pull (2026-11-30). Communication-hub only runs because its images are cached, so a redeploy or new node will fail to pull. Refresh it with a new PAT.
 - The csgo-hub k8s copy expects `csgo-hub/csgo-hub-secrets` and `csgo-hub/ghcr-pull-secret`, which have never existed.
 - `apps/sample-secret/secret.sops.yaml` is encrypted to an age key that no longer exists, so it is disabled.
 - Tailscale node keys on the servers expire (180 days by default). Disable key expiry for both servers in the admin console.
