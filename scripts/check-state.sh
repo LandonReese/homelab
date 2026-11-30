@@ -10,11 +10,12 @@ set -uo pipefail
 REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 source "$REPO_DIR/inventory/homelab.env"
 QUIET=no; [ "${1:-}" = --quiet ] && QUIET=yes
-P=0 W=0 F=0
+P=0 W=0 F=0 CUR=""
+tag() { [ $QUIET = yes ] && printf '[%s] ' "$CUR"; }
 pass() { P=$((P+1)); [ $QUIET = yes ] || printf '  \033[32mPASS\033[0m %s\n' "$*"; }
-warn() { W=$((W+1)); printf '  \033[33mWARN\033[0m %s\n' "$*"; }
-fail() { F=$((F+1)); printf '  \033[31mFAIL\033[0m %s\n' "$*"; }
-sec()  { [ $QUIET = yes ] || printf '\n\033[1m%s\033[0m\n' "$*"; }
+warn() { W=$((W+1)); printf '  \033[33mWARN\033[0m %s%s\n' "$(tag)" "$*"; }
+fail() { F=$((F+1)); printf '  \033[31mFAIL\033[0m %s%s\n' "$(tag)" "$*"; }
+sec()  { CUR="${1%% *}"; [ $QUIET = yes ] || printf '\n\033[1m%s\033[0m\n' "$*"; }
 r() { ssh -o BatchMode=yes -o ConnectTimeout=8 "$1" "${@:2}" 2>/dev/null; }
 k() { r server1 "export KUBECONFIG=~/.kube/config; $*"; }
 
@@ -34,8 +35,9 @@ for h in server1 server2; do
   done
   failed=$(r $h "systemctl --failed --no-legend --plain | awk '{print \$1}' | tr '\n' ' '")
   [ -z "${failed// }" ] && pass "no failed units" || warn "failed units: $failed"
-  ts=$(r $h "tailscale status --self --peers=false 2>&1 | head -1")
-  echo "$ts" | grep -q "$want_name" && pass "tailscale logged in" || fail "tailscale: $ts"
+  ts=$(r $h "tailscale status --self --peers=false 2>&1")
+  echo "$ts" | grep -q "$want_name" && pass "tailscale logged in" || fail "tailscale: $(echo "$ts" | head -1)"
+  echo "$ts" | grep -q "client version" && warn "tailscaled not restarted after upgrade ($(echo "$ts" | grep -o '"[0-9.]*"' | tr '\n' ' '))"
   for m in / /home; do
     use=$(r $h "df --output=pcent $m | tail -1 | tr -dc 0-9")
     if [ -z "$use" ]; then warn "$m: no df"; elif [ "$use" -ge 85 ]; then fail "$m ${use}% full (k8s evicts pods ~85-90%)"
