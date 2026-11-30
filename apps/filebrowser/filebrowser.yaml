@@ -89,7 +89,7 @@ spec:
       port: 80
       targetPort: http
 ---
-# https://files.TAILNET.ts.net
+# https://files.tail2d1c89.ts.net
 apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:

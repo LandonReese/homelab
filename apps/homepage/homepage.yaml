@@ -1,6 +1,6 @@
 # Homepage: the central start page. https://gethomepage.dev
 # Edit the ConfigMap below (services, bookmarks, widgets), push, and Flux applies it.
-# NOTE: "TAILNET" is a placeholder for your tailnet's DNS name (e.g. tail1234).
+# NOTE: "tail2d1c89" is a placeholder for your tailnet's DNS name (e.g. tail1234).
 apiVersion: v1
 kind: Namespace
 metadata:
@@ -93,13 +93,13 @@ data:
     - Tools:
         - Files:
             icon: filebrowser.png
-            href: https://files.TAILNET.ts.net
+            href: https://files.tail2d1c89.ts.net
             description: Browse, upload & share your data
             namespace: filebrowser
             app: filebrowser
         - Cluster:
             icon: kubernetes.png
-            href: https://cluster.TAILNET.ts.net
+            href: https://cluster.tail2d1c89.ts.net
             description: Headlamp · logs, restarts, deploys
             namespace: headlamp
             app: headlamp
@@ -169,7 +169,7 @@ spec:
         app.kubernetes.io/name: homepage
       annotations:
         # bump to force a restart after editing the ConfigMap
-        homelab/config-rev: "1"
+        homelab/config-rev: "2"
     spec:
       serviceAccountName: homepage
       automountServiceAccountToken: true
@@ -185,7 +185,7 @@ spec:
                 fieldRef:
                   fieldPath: status.podIP
             - name: HOMEPAGE_ALLOWED_HOSTS
-              value: "$(MY_POD_IP):3000,home.TAILNET.ts.net"
+              value: "$(MY_POD_IP):3000,home.tail2d1c89.ts.net"
           resources:
             requests: { cpu: 25m, memory: 128Mi }
             limits: { memory: 512Mi }
@@ -219,7 +219,7 @@ spec:
       port: 3000
       targetPort: http
 ---
-# Private HTTPS URL on your tailnet: https://home.TAILNET.ts.net
+# Private HTTPS URL on your tailnet: https://home.tail2d1c89.ts.net
 apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
