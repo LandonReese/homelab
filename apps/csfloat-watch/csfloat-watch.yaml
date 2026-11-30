@@ -49,7 +49,7 @@ spec:
         fsGroup: 1000
       containers:
         - name: csfloat-watch
-          image: ghcr.io/landonreese/csfloat-watch:sha-755c2cfc60cc25640e483dc01cae13ae0364da87
+          image: ghcr.io/landonreese/csfloat-watch:sha-36248298ed42938cd930aabf8c3c8a200e90660b
           ports:
             - name: http
               containerPort: 8000
