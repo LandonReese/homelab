@@ -16,7 +16,7 @@ all of them into one gpg-encrypted bundle, which you store off the servers.
 | Tunnel csgo-hub | server2 `~/.cloudflared/<id>.json`, `cert.pem` | `cloudflared/server2/` | same |
 | csgo-hub env (DB password…) | server2 `~/csgo-hub/.env` | `env/csgo-hub.env` | see `.env.example` in that repo |
 | legacy filebrowser env | server1 `~/homelab/docker/media-server/.env` | `env/media-server.env` | optional |
-| csfloat-watch API key + Discord webhook | k8s `csfloat-watch/csfloat-watch` (`CSFLOAT_API_KEY`, `DISCORD_WEBHOOK_URL`) | `k8s/` | CSFloat → profile → Developers → API key; Discord channel → Integrations → Webhooks |
+| csfloat-watch API key, Discord webhook + bot token | k8s `csfloat-watch/csfloat-watch` (`CSFLOAT_API_KEY`, `DISCORD_WEBHOOK_URL`, `DISCORD_BOT_TOKEN`) | `k8s/` | CSFloat → profile → Developers; Discord channel → Integrations → Webhooks; discord.com/developers → app → Bot → Reset Token |
 | csfloat-watch image pull | k8s `csfloat-watch/ghcr-pull` (docker-registry, ghcr.io) | `k8s/` | GitHub → Settings → Developer settings → Tokens (classic), scope `read:packages` only |
 | Headlamp admin token | k8s `headlamp/headlamp-admin-token` | (none) | regenerated automatically |
 | Filebrowser admin password | Filebrowser DB (PVC) | (none) | printed in the pod log on first start |

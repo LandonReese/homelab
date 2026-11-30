@@ -72,7 +72,7 @@ pinned or where its data lives.
 | https://home.tail2d1c89.ts.net | Homepage (landing page) | tailnet only |
 | https://cluster.tail2d1c89.ts.net | Headlamp (token login, cluster-admin) | tailnet only |
 | https://files.tail2d1c89.ts.net | Filebrowser → `/home/landon/homelab/media` on server1 | tailnet only |
-| https://csfloat-watch.tail2d1c89.ts.net | csfloat-watch: CSFloat search URLs → Discord alerts | tailnet only |
+| https://csfloat-watch.tail2d1c89.ts.net | csfloat-watch: CSFloat search URLs → Discord alerts (also a Discord bot: `!add` `!remove` `!list`) | tailnet only |
 | https://davecs.com | communication-hub (via server1 tunnel → Traefik) | public |
 | https://csgo-hub.com | csgo-hub docker frontend (via server2 tunnel) | public |
 | http://192.168.1.50:8095 / :8096 | media-uploader / Jellyfin | LAN only |
