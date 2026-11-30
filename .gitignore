@@ -3,3 +3,7 @@ media/*
 !media/.gitkeep
 
 docker/media-server/.env
+
+# secrets bundles (never commit; see docs/secrets.md)
+homelab-secrets/
+*.tar.gpg

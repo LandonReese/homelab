@@ -1,0 +1,7 @@
+jellyfin-server
+jellyfin-web
+intel-media-driver
+libva-intel-driver
+libva-utils
+intel-gpu-tools
+python

@@ -1,0 +1,18 @@
+# server2: user-mode tunnel "csgo-hub" -> docker compose frontend on localhost:80
+[Unit]
+Description=Cloudflare Tunnel (csgo-hub)
+After=network-online.target docker.service
+Wants=network-online.target docker.service
+Requires=docker.service
+
+[Service]
+Type=notify
+User=@ADMIN_USER@
+Group=@ADMIN_USER@
+ExecStartPre=/usr/bin/bash -c 'for i in {1..60}; do (echo > /dev/tcp/127.0.0.1/80) >/dev/null 2>&1 && exit 0; sleep 1; done; echo "origin not ready on 127.0.0.1:80" >&2; exit 1'
+ExecStart=/usr/bin/cloudflared --no-autoupdate tunnel --config /home/@ADMIN_USER@/.cloudflared/config.yml run @TUNNEL_NAME@
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

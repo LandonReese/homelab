@@ -1,0 +1,16 @@
+base-devel
+git
+github-cli
+openssh
+sudo
+vim
+wget
+rsync
+networkmanager
+zram-generator
+intel-ucode
+linux-firmware
+docker
+docker-compose
+tailscale
+cloudflared
