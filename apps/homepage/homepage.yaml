@@ -1,6 +1,6 @@
 # Homepage: the central start page. https://gethomepage.dev
 # Edit the ConfigMap below (services, bookmarks, widgets), push, and Flux applies it.
-# NOTE: "tail2d1c89" is a placeholder for your tailnet's DNS name (e.g. tail1234).
+# Tailnet: tail2d1c89.ts.net (links below and HOMEPAGE_ALLOWED_HOSTS use it).
 apiVersion: v1
 kind: Namespace
 metadata:
