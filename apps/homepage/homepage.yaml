@@ -1,0 +1,236 @@
+# Homepage: the central start page. https://gethomepage.dev
+# Edit the ConfigMap below (services, bookmarks, widgets), push, and Flux applies it.
+# NOTE: "TAILNET" is a placeholder for your tailnet's DNS name (e.g. tail1234).
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: homepage
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: homepage
+  namespace: homepage
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: homepage
+rules:
+  - apiGroups: [""]
+    resources: [namespaces, pods, nodes]
+    verbs: [get, list]
+  - apiGroups: [extensions, networking.k8s.io]
+    resources: [ingresses]
+    verbs: [get, list]
+  - apiGroups: [traefik.io]
+    resources: [ingressroutes]
+    verbs: [get, list]
+  - apiGroups: [metrics.k8s.io]
+    resources: [nodes, pods]
+    verbs: [get, list]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: homepage
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: homepage
+subjects:
+  - kind: ServiceAccount
+    name: homepage
+    namespace: homepage
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: homepage
+  namespace: homepage
+data:
+  kubernetes.yaml: |
+    mode: cluster
+    ingress: false
+    traefik: false
+  settings.yaml: |
+    title: Landon's Homelab
+    theme: dark
+    color: slate
+    headerStyle: clean
+    layout:
+      Projects:
+        style: row
+        columns: 4
+      Tools:
+        style: row
+        columns: 3
+  services.yaml: |
+    - Projects:
+        - Communication Hub:
+            icon: mdi-forum
+            href: https://davecs.com
+            description: davecs.com · Kubernetes
+            namespace: communication-hub
+            podSelector: app in (frontend,backend,postgres,livekit)
+            siteMonitor: https://davecs.com
+        - CS:GO Hub:
+            icon: mdi-pistol
+            href: https://csgo-hub.com
+            description: csgo-hub.com · Docker on server2
+            siteMonitor: http://192.168.1.51:80
+        - Media Uploader:
+            icon: mdi-upload
+            href: http://192.168.1.50:8095
+            description: LandonServer · upload files from any device
+            siteMonitor: http://192.168.1.50:8095
+        - Homelab GitOps:
+            icon: mdi-source-branch
+            href: https://github.com/LandonReese/homelab
+            description: Edit this repo → Flux deploys it
+            namespace: flux-system
+            podSelector: app in (source-controller,kustomize-controller,helm-controller)
+    - Tools:
+        - Files:
+            icon: filebrowser.png
+            href: https://files.TAILNET.ts.net
+            description: Browse, upload & share your data
+            namespace: filebrowser
+            app: filebrowser
+        - Cluster:
+            icon: kubernetes.png
+            href: https://cluster.TAILNET.ts.net
+            description: Headlamp · logs, restarts, deploys
+            namespace: headlamp
+            app: headlamp
+        - Traefik:
+            icon: traefik.png
+            description: Web traffic router (ports 80/443)
+            namespace: kube-system
+            app: traefik
+  bookmarks.yaml: |
+    - Code:
+        - homelab:
+            - icon: github.png
+              href: https://github.com/LandonReese/homelab
+        - Communication-Hub:
+            - icon: github.png
+              href: https://github.com/LandonReese/Communication-Hub
+        - csgo-hub:
+            - icon: github.png
+              href: https://github.com/LandonReese/csgo-hub
+        - LandonServer:
+            - icon: github.png
+              href: https://github.com/LandonReese/LandonServer
+    - Admin:
+        - Tailscale:
+            - icon: tailscale.png
+              href: https://login.tailscale.com/admin/machines
+        - Cloudflare:
+            - icon: cloudflare.png
+              href: https://dash.cloudflare.com
+  widgets.yaml: |
+    - kubernetes:
+        cluster:
+          show: true
+          cpu: true
+          memory: true
+          showLabel: true
+          label: cluster
+        nodes:
+          show: true
+          cpu: true
+          memory: true
+          showLabel: true
+    - search:
+        provider: duckduckgo
+        target: _blank
+  docker.yaml: ""
+  custom.css: ""
+  custom.js: ""
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: homepage
+  namespace: homepage
+  labels:
+    app.kubernetes.io/name: homepage
+spec:
+  replicas: 1
+  strategy:
+    type: RollingUpdate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: homepage
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: homepage
+      annotations:
+        # bump to force a restart after editing the ConfigMap
+        homelab/config-rev: "1"
+    spec:
+      serviceAccountName: homepage
+      automountServiceAccountToken: true
+      containers:
+        - name: homepage
+          image: ghcr.io/gethomepage/homepage:v2.8.0
+          ports:
+            - name: http
+              containerPort: 3000
+          env:
+            - name: MY_POD_IP
+              valueFrom:
+                fieldRef:
+                  fieldPath: status.podIP
+            - name: HOMEPAGE_ALLOWED_HOSTS
+              value: "$(MY_POD_IP):3000,home.TAILNET.ts.net"
+          resources:
+            requests: { cpu: 25m, memory: 128Mi }
+            limits: { memory: 512Mi }
+          volumeMounts:
+            - { name: config, mountPath: /app/config/kubernetes.yaml, subPath: kubernetes.yaml }
+            - { name: config, mountPath: /app/config/settings.yaml, subPath: settings.yaml }
+            - { name: config, mountPath: /app/config/services.yaml, subPath: services.yaml }
+            - { name: config, mountPath: /app/config/bookmarks.yaml, subPath: bookmarks.yaml }
+            - { name: config, mountPath: /app/config/widgets.yaml, subPath: widgets.yaml }
+            - { name: config, mountPath: /app/config/docker.yaml, subPath: docker.yaml }
+            - { name: config, mountPath: /app/config/custom.css, subPath: custom.css }
+            - { name: config, mountPath: /app/config/custom.js, subPath: custom.js }
+            - { name: logs, mountPath: /app/config/logs }
+      volumes:
+        - name: config
+          configMap:
+            name: homepage
+        - name: logs
+          emptyDir: {}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: homepage
+  namespace: homepage
+spec:
+  selector:
+    app.kubernetes.io/name: homepage
+  ports:
+    - name: http
+      port: 3000
+      targetPort: http
+---
+# Private HTTPS URL on your tailnet: https://home.TAILNET.ts.net
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: homepage
+  namespace: homepage
+spec:
+  ingressClassName: tailscale
+  defaultBackend:
+    service:
+      name: homepage
+      port:
+        number: 3000
+  tls:
+    - hosts: [home]

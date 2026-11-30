@@ -6,12 +6,21 @@ metadata:
 spec:
   interval: 30m0s
   targetNamespace: tailscale
+  releaseName: tailscale-operator
+  install:
+    createNamespace: false
   chart:
     spec:
       chart: tailscale-operator
-      version: ">=1.0.0"
+      version: "1.104.7"
       sourceRef:
         kind: HelmRepository
         name: tailscale
         namespace: flux-system
       interval: 12h0m0s
+  # OAuth credentials are NOT in git (this repo is public). The chart reads them
+  # from the Secret "operator-oauth" (keys client_id, client_secret) in the
+  # "tailscale" namespace, created once by hand with kubectl.
+  values:
+    operatorConfig:
+      hostname: homelab-operator

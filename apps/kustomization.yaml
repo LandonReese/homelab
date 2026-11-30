@@ -1,4 +1,9 @@
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 resources:
-  - sample-secret
+  - homepage
+  - headlamp
+  - filebrowser
+  # sample-secret is disabled: it is SOPS-encrypted with an age key that no
+  # longer exists, and Flux has no decryption configured, so it cannot apply.
+  # - sample-secret
