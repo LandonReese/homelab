@@ -70,7 +70,7 @@ notready=$(k "kubectl get pods -A --no-headers" | awk '$3 ~ /^0\// && $4=="Runni
 sec "endpoints"
 chk() { code=$(curl -s -o /dev/null -m 15 -w '%{http_code}' "$1"); case $code in 2??|3??) pass "$1 -> $code";; *) fail "$1 -> $code";; esac; }
 for h in $SERVER1_TUNNEL_HOSTNAMES $SERVER2_TUNNEL_HOSTNAMES; do chk "https://$h/"; done
-for h in home cluster files; do chk "https://$h.$TAILNET/"; done
+for h in home cluster files csfloat-watch; do chk "https://$h.$TAILNET/"; done
 chk "http://$SERVER1_IP:8095/"; chk "http://$SERVER1_IP:8096/"
 
 sec "repo"

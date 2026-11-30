@@ -16,6 +16,8 @@ all of them into one gpg-encrypted bundle, which you store off the servers.
 | Tunnel csgo-hub | server2 `~/.cloudflared/<id>.json`, `cert.pem` | `cloudflared/server2/` | same |
 | csgo-hub env (DB password…) | server2 `~/csgo-hub/.env` | `env/csgo-hub.env` | see `.env.example` in that repo |
 | legacy filebrowser env | server1 `~/homelab/docker/media-server/.env` | `env/media-server.env` | optional |
+| csfloat-watch API key + Discord webhook | k8s `csfloat-watch/csfloat-watch` (`CSFLOAT_API_KEY`, `DISCORD_WEBHOOK_URL`) | `k8s/` | CSFloat → profile → Developers → API key; Discord channel → Integrations → Webhooks |
+| csfloat-watch image pull | k8s `csfloat-watch/ghcr-pull` (copy of `communication-hub/ghcr-pull`) | `k8s/` | GitHub PAT with `read:packages` |
 | Headlamp admin token | k8s `headlamp/headlamp-admin-token` | (none) | regenerated automatically |
 | Filebrowser admin password | Filebrowser DB (PVC) | (none) | printed in the pod log on first start |
 

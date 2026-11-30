@@ -20,7 +20,7 @@ flowchart LR
     subgraph S1["server1 · landonserver1 · .50 · k3s server"]
       T1[Traefik :80/:443]
       CH[communication-hub]
-      UI[Homepage · Headlamp · Filebrowser]
+      UI[Homepage · Headlamp · Filebrowser · csfloat-watch]
       TSO[Tailscale operator + proxies]
       CFD1[cloudflared (system)]
       JF[Jellyfin :8096]
@@ -59,6 +59,7 @@ pinned or where its data lives.
 | Flux itself | `clusters/my-homelab/flux-system/` | `bootstrap-cluster.sh` once, then Flux updates itself |
 | Tailscale operator | `infrastructure/tailscale-operator/` | Flux (`infrastructure` Kustomization) |
 | Homepage, Headlamp, Filebrowser | `apps/*` | Flux (`apps` Kustomization) |
+| csfloat-watch | code `LandonReese/CounterStrike` → `csfloat/watcher` (CI → ghcr.io); manifest `apps/csfloat-watch` | Flux. Deploy a new version by bumping the image sha tag |
 | csgo-hub (k8s copy) | `LandonReese/csgo-hub` → `deploy/k8s` | Flux (`csgo-hub-apps`). **Broken:** Secrets missing, see decisions |
 | communication-hub | `LandonReese/Communication-Hub` → `deploy/k8s` | **by hand** (`kubectl apply -k`). Not in Flux yet |
 | csgo-hub (live site) | `~/csgo-hub/docker-compose.yml` on server2 | docker compose (`restart: always`) |
@@ -71,6 +72,7 @@ pinned or where its data lives.
 | https://home.tail2d1c89.ts.net | Homepage (landing page) | tailnet only |
 | https://cluster.tail2d1c89.ts.net | Headlamp (token login, cluster-admin) | tailnet only |
 | https://files.tail2d1c89.ts.net | Filebrowser → `/home/landon/homelab/media` on server1 | tailnet only |
+| https://csfloat-watch.tail2d1c89.ts.net | csfloat-watch: CSFloat search URLs → Discord alerts | tailnet only |
 | https://davecs.com | communication-hub (via server1 tunnel → Traefik) | public |
 | https://csgo-hub.com | csgo-hub docker frontend (via server2 tunnel) | public |
 | http://192.168.1.50:8095 / :8096 | media-uploader / Jellyfin | LAN only |
@@ -84,6 +86,7 @@ pinned or where its data lives.
 | communication-hub Postgres + uploads | PVCs (local-path) on server2 | 5 + 10 GiB claims |
 | csgo-hub Postgres (live) | docker volume `postgres_data` on server2 | – |
 | Jellyfin config/metadata | server1 `/var/lib/jellyfin` | – |
+| csfloat-watch watches + seen IDs (SQLite) | PVC `csfloat-watch/csfloat-watch-data` | 1 GiB claim |
 | Filebrowser users DB | PVC `filebrowser/filebrowser-db` | 1 GiB claim |
 | k3s cluster state | server1 `/var/lib/rancher/k3s/server/db` (sqlite) | rebuilt by Flux, not needed |
 

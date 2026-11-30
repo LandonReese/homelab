@@ -1,0 +1,104 @@
+# csfloat-watch: paste CSFloat search URLs, get Discord alerts for new listings.
+# Code: LandonReese/CounterStrike csfloat/watcher (CI builds the image).
+# https://csfloat-watch.tail2d1c89.ts.net (tailnet only)
+#
+# Secrets (not in git, created by hand, see docs/secrets.md):
+#   csfloat-watch/csfloat-watch  keys CSFLOAT_API_KEY, DISCORD_WEBHOOK_URL
+#   csfloat-watch/ghcr-pull      dockerconfigjson for the private ghcr.io image
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: csfloat-watch
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: csfloat-watch-data
+  namespace: csfloat-watch
+spec:
+  accessModes: [ReadWriteOnce]
+  storageClassName: local-path
+  resources:
+    requests:
+      storage: 1Gi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: csfloat-watch
+  namespace: csfloat-watch
+  labels:
+    app.kubernetes.io/name: csfloat-watch
+spec:
+  replicas: 1            # must stay 1: one poller, one SQLite file
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: csfloat-watch
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: csfloat-watch
+    spec:
+      imagePullSecrets:
+        - name: ghcr-pull
+      securityContext:
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+      containers:
+        - name: csfloat-watch
+          image: ghcr.io/landonreese/csfloat-watch:sha-755c2cfc60cc25640e483dc01cae13ae0364da87
+          ports:
+            - name: http
+              containerPort: 8000
+          envFrom:
+            - secretRef:
+                name: csfloat-watch
+                optional: true   # starts without it and shows a banner
+          env:
+            - name: POLL_SECONDS
+              value: "120"
+          readinessProbe:
+            httpGet: { path: /healthz, port: http }
+          livenessProbe:
+            httpGet: { path: /healthz, port: http }
+            periodSeconds: 30
+          resources:
+            requests: { cpu: 10m, memory: 64Mi }
+            limits: { memory: 256Mi }
+          volumeMounts:
+            - { name: data, mountPath: /data }
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: csfloat-watch-data
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: csfloat-watch
+  namespace: csfloat-watch
+spec:
+  selector:
+    app.kubernetes.io/name: csfloat-watch
+  ports:
+    - name: http
+      port: 80
+      targetPort: http
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: csfloat-watch
+  namespace: csfloat-watch
+spec:
+  ingressClassName: tailscale
+  defaultBackend:
+    service:
+      name: csfloat-watch
+      port:
+        number: 80
+  tls:
+    - hosts: [csfloat-watch]

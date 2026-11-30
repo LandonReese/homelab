@@ -64,7 +64,7 @@ data:
         columns: 4
       Tools:
         style: row
-        columns: 3
+        columns: 4
   services.yaml: |
     - Projects:
         - Communication Hub:
@@ -91,6 +91,12 @@ data:
             namespace: flux-system
             podSelector: app in (source-controller,kustomize-controller,helm-controller)
     - Tools:
+        - CSFloat Watch:
+            icon: mdi-bell-ring
+            href: https://csfloat-watch.tail2d1c89.ts.net
+            description: New CSFloat listings → Discord
+            namespace: csfloat-watch
+            app: csfloat-watch
         - Files:
             icon: filebrowser.png
             href: https://files.tail2d1c89.ts.net
@@ -169,7 +175,7 @@ spec:
         app.kubernetes.io/name: homepage
       annotations:
         # bump to force a restart after editing the ConfigMap
-        homelab/config-rev: "2"
+        homelab/config-rev: "3"
     spec:
       serviceAccountName: homepage
       automountServiceAccountToken: true

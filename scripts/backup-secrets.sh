@@ -17,6 +17,8 @@ K8S_SECRETS=(
   communication-hub/ghcr-pull
   flux-system/csgo-hub-deploy-key
   tailscale/operator-oauth
+  csfloat-watch/csfloat-watch
+  csfloat-watch/ghcr-pull
 )
 
 umask 077
