@@ -2,6 +2,11 @@
 
 Newest first. One entry per decision: what, why, and what would change it.
 
+### 2026-12-02: csgo-hub stays on docker compose; the k8s copy is removed
+The compose stack on server2 serves csgo-hub.com. The Flux-synced `deploy/k8s` copy never ran
+(its Secrets never existed), so it is gone from both repos, along with the `csgo-hub-apps` sync and its deploy key.
+Revisit if the site needs more than one host. The old manifests are in csgo-hub's git history.
+
 ### 2026-11-30: Rebuild = Arch install + `setup-host.sh` + `bootstrap-cluster.sh`
 Host config lives in bash scripts (no Ansible). There are only two hosts, the scripts can be
 re-run safely, and they're readable without extra tooling. Revisit if a third host is added.
@@ -23,7 +28,5 @@ A deploy key is scoped to this one repo and never expires.
 ### Open
 - **communication-hub → Flux.** It's applied by hand today. Its repo pins frontend `:latest`, but
   the cluster runs `voice-202605162252`, so pin tags before handing it to Flux (needs a deploy key; the repo is private).
-- **csgo-hub: k8s or docker?** The docker copy serves the site, and the k8s copy has failed since May.
-  Pick one: either create its Secrets, or remove `csgo-hub-sync.yaml`.
 - **Spare disks.** server1 `nvme0n1p3` (205 G, unused) and server2 `/home` (191 G free) could hold
   local-path storage and backups.

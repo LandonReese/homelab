@@ -59,7 +59,7 @@ done
 echo "$nodes" | grep -q "$K3S_VERSION" && pass "k3s $K3S_VERSION" || warn "k3s version differs from inventory ($K3S_VERSION)"
 while read -r kind name ready msg; do
   [ -z "$kind" ] && continue
-  [ "$ready" = True ] && pass "flux $kind/$name" || { [ "$name" = csgo-hub-apps ] && warn "flux $kind/$name: $msg (known issue)" || fail "flux $kind/$name: $msg"; }
+  [ "$ready" = True ] && pass "flux $kind/$name" || fail "flux $kind/$name: $msg"
 done < <(k "kubectl get gitrepositories,kustomizations,helmreleases -A -o jsonpath='{range .items[*]}{.kind} {.metadata.name} {.status.conditions[?(@.type==\"Ready\")].status} {.status.conditions[?(@.type==\"Ready\")].message}{\"\n\"}{end}'" | cut -c1-200)
 bad=$(k "kubectl get pods -A --no-headers | grep -vE 'Running|Completed'" | awk '{print $1"/"$2"("$4")"}')
 bad_unknown=$(echo "$bad" | grep -v '^csgo-hub/' | tr '\n' ' ')

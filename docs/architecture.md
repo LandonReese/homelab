@@ -59,8 +59,7 @@ pinned or where its data lives.
 | Flux itself | `clusters/my-homelab/flux-system/` | `bootstrap-cluster.sh` once, then Flux updates itself |
 | Tailscale operator | `infrastructure/tailscale-operator/` | Flux (`infrastructure` Kustomization) |
 | Homepage, Headlamp, Filebrowser | `apps/*` | Flux (`apps` Kustomization) |
-| csfloat-watch | code `LandonReese/CounterStrike` → `csfloat/watcher` (CI → ghcr.io); manifest `apps/csfloat-watch` | Flux. Deploy a new version by bumping the image sha tag |
-| csgo-hub (k8s copy) | `LandonReese/csgo-hub` → `deploy/k8s` | Flux (`csgo-hub-apps`). **Broken:** Secrets missing, see decisions |
+| csfloat-watch | code `LandonReese/CounterStrike` → `csfloat-watch/` (CI → ghcr.io); manifest `apps/csfloat-watch` | Flux. Deploy a new version by bumping the image sha tag |
 | communication-hub | `LandonReese/Communication-Hub` → `deploy/k8s` | **by hand** (`kubectl apply -k`). Not in Flux yet |
 | csgo-hub (live site) | `~/csgo-hub/docker-compose.yml` on server2 | docker compose (`restart: always`) |
 | Host config | `hosts/setup-host.sh` + `hosts/templates/` | you, with sudo |

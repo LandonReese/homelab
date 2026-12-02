@@ -30,7 +30,7 @@ Use the `homelab` skill (`.claude/skills/homelab/SKILL.md`) for status checks, c
 
 ## Layout
 ```
-clusters/my-homelab/   Flux entrypoint: flux-system/, infrastructure.yaml, apps.yaml, csgo-hub source+sync
+clusters/my-homelab/   Flux entrypoint: flux-system/, infrastructure.yaml, apps.yaml
 infrastructure/        cluster services (tailscale-operator HelmRelease)
 apps/<name>/           one folder per tool; list it in apps/kustomization.yaml
 hosts/                 setup-host.sh, package lists, systemd/config templates

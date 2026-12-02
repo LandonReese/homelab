@@ -15,7 +15,6 @@ KC='export KUBECONFIG=~/.kube/config;'
 K8S_SECRETS=(
   communication-hub/communication-hub-secrets
   communication-hub/ghcr-pull
-  flux-system/csgo-hub-deploy-key
   tailscale/operator-oauth
   csfloat-watch/csfloat-watch
   csfloat-watch/ghcr-pull

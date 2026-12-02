@@ -1,5 +1,5 @@
 # csfloat-watch: paste CSFloat search URLs, get Discord alerts for new listings.
-# Code: LandonReese/CounterStrike csfloat/watcher (CI builds the image).
+# Code: LandonReese/CounterStrike csfloat-watch/ (CI builds the image).
 # https://csfloat-watch.tail2d1c89.ts.net (tailnet only)
 #
 # Secrets (not in git, created by hand, see docs/secrets.md):

@@ -4,5 +4,3 @@ resources:
   - flux-system
   - infrastructure.yaml
   - apps.yaml
-  - csgo-hub-source.yaml
-  - csgo-hub-sync.yaml

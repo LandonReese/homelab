@@ -8,7 +8,6 @@ all of them into one gpg-encrypted bundle, which you store off the servers.
 |---|---|---|---|
 | k3s cluster token | server1 `/var/lib/rancher/k3s/server/token` | `k3s/token` | A new install makes one. Every agent must then rejoin with it |
 | Flux deploy key (read-only) | server1 `~/.ssh/flux-homelab-deploy`, k8s `flux-system/flux-system` | `flux/` | `ssh-keygen`, then add the key at GitHub → homelab → Settings → Deploy keys |
-| csgo-hub deploy key | k8s `flux-system/csgo-hub-deploy-key` | `k8s/` | same procedure, on the csgo-hub repo |
 | Tailscale operator OAuth | k8s `tailscale/operator-oauth` | `k8s/` | Tailscale admin → Settings → OAuth clients (Devices Core + Auth Keys, tag `tag:k8s-operator`) |
 | communication-hub app secrets | k8s `communication-hub/communication-hub-secrets` | `k8s/` | values come from the app; see the Communication-Hub repo |
 | GHCR pull secret | k8s `communication-hub/ghcr-pull` | `k8s/` | GitHub PAT with `read:packages` → `kubectl create secret docker-registry` |
@@ -23,7 +22,6 @@ all of them into one gpg-encrypted bundle, which you store off the servers.
 
 **Known gaps**
 - `communication-hub/ghcr-pull` likely holds an expired token: copying it to csfloat-watch could not pull (2026-11-30). Communication-hub only runs because its images are cached, so a redeploy or new node will fail to pull. Refresh it with a new PAT.
-- The csgo-hub k8s copy expects `csgo-hub/csgo-hub-secrets` and `csgo-hub/ghcr-pull-secret`, which have never existed.
 - `apps/sample-secret/secret.sops.yaml` is encrypted to an age key that no longer exists, so it is disabled.
 - Tailscale node keys on the servers expire (180 days by default). Disable key expiry for both servers in the admin console.
 
