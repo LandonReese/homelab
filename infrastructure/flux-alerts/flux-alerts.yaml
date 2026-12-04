@@ -1,0 +1,28 @@
+# Flux -> Discord: a failed reconcile (bad manifest, lost Git access, failed Helm upgrade)
+# posts to the alerts channel. GitOps once stayed silently frozen for ~6 months; this is the fix.
+# Secret flux-system/discord-webhook (key: address), created by scripts/create-ops-secrets.sh.
+apiVersion: notification.toolkit.fluxcd.io/v1beta3
+kind: Provider
+metadata:
+  name: discord
+  namespace: flux-system
+spec:
+  type: discord
+  username: Flux
+  secretRef:
+    name: discord-webhook
+---
+apiVersion: notification.toolkit.fluxcd.io/v1beta3
+kind: Alert
+metadata:
+  name: flux-errors
+  namespace: flux-system
+spec:
+  providerRef:
+    name: discord
+  eventSeverity: error
+  eventSources:
+    - { kind: GitRepository, name: "*" }
+    - { kind: Kustomization, name: "*" }
+    - { kind: HelmRepository, name: "*" }
+    - { kind: HelmRelease, name: "*", namespace: tailscale }

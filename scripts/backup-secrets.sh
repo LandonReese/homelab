@@ -18,6 +18,12 @@ K8S_SECRETS=(
   tailscale/operator-oauth
   csfloat-watch/csfloat-watch
   csfloat-watch/ghcr-pull
+  backup/restic
+  backup/csgo-hub-db
+  gatus/gatus
+  flux-system/discord-webhook
+  glitchtip/glitchtip
+  beszel/beszel-agent
 )
 
 umask 077

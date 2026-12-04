@@ -70,8 +70,16 @@ notready=$(k "kubectl get pods -A --no-headers" | awk '$3 ~ /^0\// && $4=="Runni
 sec "endpoints"
 chk() { code=$(curl -s -o /dev/null -m 15 -w '%{http_code}' "$1"); case $code in 2??|3??) pass "$1 -> $code";; *) fail "$1 -> $code";; esac; }
 for h in $SERVER1_TUNNEL_HOSTNAMES $SERVER2_TUNNEL_HOSTNAMES; do chk "https://$h/"; done
-for h in home cluster files csfloat-watch; do chk "https://$h.$TAILNET/"; done
+for h in home cluster files csfloat-watch status beszel glitchtip; do chk "https://$h.$TAILNET/"; done
 chk "http://$SERVER1_IP:8095/"; chk "http://$SERVER1_IP:8096/"
+
+sec "backups"
+while read -r name last; do
+  [ -z "$name" ] && continue
+  if [ -z "$last" ]; then warn "backup/$name has not completed yet"; continue; fi
+  age=$(( ($(date +%s) - $(date -d "$last" +%s)) / 3600 ))
+  [ $age -le 26 ] && pass "backup/$name last success ${age}h ago" || fail "backup/$name last success ${age}h ago (want <= 26h)"
+done < <(k "kubectl -n backup get cronjob backup-server1 backup-server2 -o jsonpath='{range .items[*]}{.metadata.name} {.status.lastSuccessfulTime}{\"\\n\"}{end}'")
 
 sec "repo"
 git -C "$REPO_DIR" fetch -q 2>/dev/null

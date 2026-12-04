@@ -34,9 +34,9 @@ clusters/my-homelab/   Flux entrypoint: flux-system/, infrastructure.yaml, apps.
 infrastructure/        cluster services (tailscale-operator HelmRelease)
 apps/<name>/           one folder per tool; list it in apps/kustomization.yaml
 hosts/                 setup-host.sh, package lists, systemd/config templates
-scripts/               check-state.sh, backup-secrets.sh, bootstrap-cluster.sh
+scripts/               check-state.sh, backup-secrets.sh, create-ops-secrets.sh, bootstrap-cluster.sh
 docs/                  blueprint, runbooks, decisions, audits
-docker/media-server/   legacy docker filebrowser on server1 :3333 (superseded by apps/filebrowser)
+docker/media-server/   legacy docker filebrowser on server1 :3333 (superseded by apps/filebrowser, now FileBrowser Quantum)
 media/                 gitignored. 107 GB of data on server1, never commit
 ```
 

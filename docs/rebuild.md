@@ -64,11 +64,29 @@ waits for Flux to apply `infrastructure/` and `apps/`. It then applies communica
 
 ## 5. Restore data
 
-There is no automated backup yet, so restore whatever copies you have:
+Nightly restic backups (docs/architecture.md → Backups) live on the *other* server. If only one
+server died, its data is on the survivor. Flux recreates the `backup` namespace and repo servers;
+the restic password comes back with the cluster Secrets in step 4.
 
-- media → `/home/landon/homelab/media` on server1
-- communication-hub Postgres: `kubectl -n communication-hub exec -i postgres-0 -- psql -U <user> <db> < dump.sql`
-- csgo-hub Postgres (docker on server2): `docker compose exec -T postgres psql -U csgohub csgohub < dump.sql`
+```bash
+# a throwaway restic pod with the password, the repos and server1's / mounted (use landonserver2 for server2)
+kubectl -n backup run restore --rm -it --restart=Never --image=restic/restic:0.20.0 \
+  --overrides='{"spec":{"nodeName":"landonserver1","containers":[{"name":"restore","image":"restic/restic:0.20.0","command":["sh"],"stdin":true,"tty":true,
+  "envFrom":[{"secretRef":{"name":"restic"}}],"volumeMounts":[{"name":"host","mountPath":"/host"}]}],"volumes":[{"name":"host","hostPath":{"path":"/"}}]}}'
+# inside it (RESTIC_PASSWORD is set from the Secret):
+export RESTIC_REPOSITORY=rest:http://repo-on-server2.backup.svc.cluster.local:8000/server1   # server1's data
+#        or            rest:http://repo-on-server1.backup.svc.cluster.local:8000/server2   # server2's data
+restic snapshots
+restic restore latest --target /tmp/r          # then copy what you need from /tmp/r/host/... to /host/...
+```
+
+- server1: `/host/jellyfin` → `/var/lib/jellyfin` (stop jellyfin first); `/host/k3s-storage/<pvc dir>` → the
+  new PVC's dir under `/var/lib/rancher/k3s/storage/` (scale the app to 0 first).
+- server2: Postgres dumps are in `/dumps`:
+  - communication-hub: `kubectl -n communication-hub exec -i postgres-0 -- pg_restore -U <user> -d <db> --clean --if-exists < communication-hub.dump`
+  - csgo-hub (docker): `docker compose exec -T postgres pg_restore -U csgohub -d csgohub --clean --if-exists < csgo-hub.dump`
+- media → `/home/landon/homelab/media` on server1: **not backed up**, restore from wherever you keep copies.
+- If a repo server's disk is gone, its repo is gone too: take a fresh backup as soon as the cluster is up.
 
 ## 6. Verify and clean up
 
@@ -80,5 +98,8 @@ rm -rf /dev/shm/homelab-secrets /tmp/homelab-secrets-*.tar.gpg   # on each serve
 ### After the rebuild
 
 - Headlamp token: `kubectl -n headlamp get secret headlamp-admin-token -o jsonpath='{.data.token}' | base64 -d`
-- Filebrowser: user `admin`; the password is printed once in `kubectl -n filebrowser logs deploy/filebrowser`
+- Files (FileBrowser Quantum): user `admin`; the password is printed once in `kubectl -n filebrowser logs deploy/filebrowser`
+- Ops Secrets: `./scripts/create-ops-secrets.sh` only if the bundle didn't restore them (it would make a NEW restic password, which can't open the old repos)
+- Beszel, GlitchTip: create the admin account on first visit; Beszel agents need `create-ops-secrets.sh --beszel`
+- Tailscale: also delete old `status`/`beszel`/`glitchtip` machines
 - Tailscale: the old `home`/`cluster`/`files` machines may linger in the admin console. Delete them so the new ones get the same names.

@@ -2,6 +2,32 @@
 
 Newest first. One entry per decision: what, why, and what would change it.
 
+### 2026-12-03: Backups = restic, server-to-server, media excluded, offsite later
+Nightly restic CronJobs in k8s (no host sudo needed, versioned in git) back up each server to a
+rest-server on the other one. App databases are backed up as `pg_dump` files, not raw data dirs.
+The 107 GB media library is left out (replaceable, and it would fill server2). No offsite copy yet:
+a fire or theft still loses everything. Next step: `restic copy` to Backblaze B2 (~$1/month).
+
+### 2026-12-03: Monitoring = Gatus + Beszel + Flux alerts, all to one Discord channel
+Gatus (config-as-code checks, plus heartbeats from the backup jobs) over Uptime Kuma, which is
+configured in its UI and so can't live in git. Beszel for host metrics instead of Prometheus+Grafana,
+which would cost ~1-2 GB RAM for two nodes. Flux's notification-controller reports failed reconciles,
+because GitOps once sat broken for ~6 months unnoticed. All of it runs on server2 so it can still
+alert when server1 (the control plane) is down.
+
+### 2026-12-03: GlitchTip for error tracking, tailnet-only
+Sentry-compatible and light (GlitchTip 7: one process, no Valkey). Tailnet-only means only
+server-side errors arrive; browser errors from davecs.com/csgo-hub.com would need a public ingest
+hostname on a tunnel. Errors are kept 30 days and are not backed up.
+
+### 2026-12-03: FileBrowser Quantum replaces Filebrowser
+Upstream Filebrowser was archived 2026-09-01. Quantum is the maintained fork with the same workflow,
+at the same `files` URL. Accounts were not migrated (only `admin` existed).
+
+### 2026-12-03: Renovate opens version-bump PRs
+Everything is pinned (rule 4), so nothing updates unless bumped. Renovate (GitHub app, nothing on
+the servers) opens PRs on Saturdays. CI-built app images and Postgres majors are excluded.
+
 ### 2026-12-02: csgo-hub stays on docker compose; the k8s copy is removed
 The compose stack on server2 serves csgo-hub.com. The Flux-synced `deploy/k8s` copy never ran
 (its Secrets never existed), so it is gone from both repos, along with the `csgo-hub-apps` sync and its deploy key.
@@ -16,10 +42,10 @@ The repo is public. SOPS was half set up, but its age key is lost and Flux decry
 never configured. For now: `backup-secrets.sh` → one gpg (AES256) file kept off-site.
 A later option is SOPS + a new age key with Flux decryption, so k8s Secrets live in git encrypted.
 
-### 2026-11-30: Dashboard = Homepage + Headlamp + Filebrowser, tailnet-only
+### 2026-11-30: Dashboard = Homepage + Headlamp + Filebrowser, tailnet-only (Filebrowser → Quantum 2026-12-03)
 Off-the-shelf tools configured through Flux, reachable only through Tailscale operator
 Ingress (`*.tail2d1c89.ts.net`, automatic HTTPS). Public exposure stays limited to the two
-Cloudflare tunnels. Filebrowser upstream was archived on 2026-09-01: replacement pending.
+Cloudflare tunnels.
 
 ### 2026-11-30: Flux pulls homelab over SSH with a read-only deploy key
 The old HTTPS token had been revoked, which silently froze GitOps for about 6 months.
@@ -28,5 +54,8 @@ A deploy key is scoped to this one repo and never expires.
 ### Open
 - **communication-hub → Flux.** It's applied by hand today. Its repo pins frontend `:latest`, but
   the cluster runs `voice-202605162252`, so pin tags before handing it to Flux (needs a deploy key; the repo is private).
+- **Offsite backups.** Backblaze B2 bucket + `restic copy` from both repos. Needs your B2 account.
+- **Legacy docker filebrowser** on server1 :3333 is also archived upstream: retire it?
+- **csgo-hub Postgres listens on server2's LAN :5432** (docker `ports:`). Bind it to 127.0.0.1 if nothing outside needs it (the dump job would then need host networking).
 - **Spare disks.** server1 `nvme0n1p3` (205 G, unused) and server2 `/home` (191 G free) could hold
   local-path storage and backups.

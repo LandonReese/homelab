@@ -1,0 +1,329 @@
+# Backups: restic, cross-node. Each server's data goes to a restic repo on the OTHER server.
+#   server1 (Jellyfin config, PVCs on server1)          -> repo-on-server2 (server2 /home/landon/backups/restic)
+#   server2 (Postgres dumps, PVCs on server2)           -> repo-on-server1 (server1 /home/landon/backups/restic)
+# Media (107 GB) is deliberately NOT backed up (decision 2026-12-03). No offsite copy yet.
+#
+# Schedule (UTC): 03:00 Postgres dumps on server2 -> 03:15 backup-server1 -> 03:45 backup-server2.
+# Each backup pushes a heartbeat to Gatus (status.tail2d1c89.ts.net); a missing or failed
+# run alerts Discord. Restore: docs/rebuild.md section 5.
+#
+# Secrets (created by scripts/create-ops-secrets.sh, never in git):
+#   backup/restic       RESTIC_PASSWORD, GATUS_TOKEN
+#   backup/csgo-hub-db  PGPASSWORD
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: backup
+---
+# The repos are reachable only from pods in this namespace. Restic encrypts the data
+# itself, so this policy just stops other pods from deleting or filling the repos.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: repos-backup-only
+  namespace: backup
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/component: repo
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector: {}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: repo-on-server1
+  namespace: backup
+  labels: { app.kubernetes.io/name: repo-on-server1, app.kubernetes.io/component: repo }
+spec:
+  replicas: 1
+  strategy: { type: Recreate }
+  selector:
+    matchLabels: { app.kubernetes.io/name: repo-on-server1 }
+  template:
+    metadata:
+      labels: { app.kubernetes.io/name: repo-on-server1, app.kubernetes.io/component: repo }
+    spec:
+      nodeSelector: { kubernetes.io/hostname: landonserver1 }
+      containers:
+        - name: rest-server
+          image: restic/rest-server:0.15.0
+          env:
+            - { name: DISABLE_AUTHENTICATION, value: "1" }
+          ports: [{ name: http, containerPort: 8000 }]
+          readinessProbe: { tcpSocket: { port: http }, periodSeconds: 30 }
+          resources:
+            requests: { cpu: 10m, memory: 32Mi }
+            limits: { memory: 256Mi }
+          volumeMounts: [{ name: data, mountPath: /data }]
+      volumes:
+        - name: data
+          hostPath: { path: /home/landon/backups/restic, type: DirectoryOrCreate }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: repo-on-server1
+  namespace: backup
+spec:
+  selector: { app.kubernetes.io/name: repo-on-server1 }
+  ports: [{ name: http, port: 8000, targetPort: http }]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: repo-on-server2
+  namespace: backup
+  labels: { app.kubernetes.io/name: repo-on-server2, app.kubernetes.io/component: repo }
+spec:
+  replicas: 1
+  strategy: { type: Recreate }
+  selector:
+    matchLabels: { app.kubernetes.io/name: repo-on-server2 }
+  template:
+    metadata:
+      labels: { app.kubernetes.io/name: repo-on-server2, app.kubernetes.io/component: repo }
+    spec:
+      nodeSelector: { kubernetes.io/hostname: landonserver2 }
+      containers:
+        - name: rest-server
+          image: restic/rest-server:0.15.0
+          env:
+            - { name: DISABLE_AUTHENTICATION, value: "1" }
+          ports: [{ name: http, containerPort: 8000 }]
+          readinessProbe: { tcpSocket: { port: http }, periodSeconds: 30 }
+          resources:
+            requests: { cpu: 10m, memory: 32Mi }
+            limits: { memory: 256Mi }
+          volumeMounts: [{ name: data, mountPath: /data }]
+      volumes:
+        - name: data
+          hostPath: { path: /home/landon/backups/restic, type: DirectoryOrCreate }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: repo-on-server2
+  namespace: backup
+spec:
+  selector: { app.kubernetes.io/name: repo-on-server2 }
+  ports: [{ name: http, port: 8000, targetPort: http }]
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: backup-script
+  namespace: backup
+data:
+  backup.sh: |
+    #!/bin/sh
+    # Env: HOST, RESTIC_REPOSITORY, RESTIC_PASSWORD, GATUS_TOKEN, BACKUP_PATHS,
+    #      optional EXCLUDES (space-separated globs), FRESH_FILES (must be < 26 h old).
+    set -u
+    push() {
+      wget -q -O /dev/null --header "Authorization: Bearer $GATUS_TOKEN" --post-data "" \
+        "http://gatus.gatus.svc.cluster.local/api/v1/endpoints/backups_${HOST}/external?success=$1&error=$2" \
+        || echo "WARN: heartbeat push to Gatus failed"
+    }
+    run() {
+      for f in ${FRESH_FILES:-}; do
+        [ -n "$(find "$f" -mmin -1560 2>/dev/null)" ] || { echo "ERROR: $f missing or older than 26h"; return 1; }
+      done
+      if ! restic cat config >/dev/null 2>&1; then
+        echo "no repo yet at $RESTIC_REPOSITORY: initialising"; restic init || return 1
+      fi
+      ex=""; for e in ${EXCLUDES:-}; do ex="$ex --exclude=$e"; done
+      # shellcheck disable=SC2086
+      restic backup --host "$HOST" --exclude-caches $ex $BACKUP_PATHS || return 1
+      restic forget --host "$HOST" --keep-daily 7 --keep-weekly 4 --keep-monthly 6 --prune || return 1
+      restic check || return 1
+      restic snapshots --host "$HOST" --latest 1
+    }
+    if run; then push true ""; else push false "backup-failed-see-job-log"; exit 1; fi
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: backup-server1
+  namespace: backup
+spec:
+  schedule: "15 3 * * *"
+  timeZone: UTC
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 1
+      activeDeadlineSeconds: 14400
+      template:
+        spec:
+          restartPolicy: Never
+          nodeSelector: { kubernetes.io/hostname: landonserver1 }
+          containers:
+            - name: restic
+              image: restic/restic:0.20.0
+              command: [/bin/sh, /scripts/backup.sh]
+              env:
+                - { name: HOST, value: server1 }
+                - { name: RESTIC_REPOSITORY, value: "rest:http://repo-on-server2.backup.svc.cluster.local:8000/server1" }
+                - { name: RESTIC_CACHE_DIR, value: /cache }
+                - { name: BACKUP_PATHS, value: "/host/jellyfin /host/k3s-storage" }
+                - { name: EXCLUDES, value: "/host/jellyfin/transcodes /host/jellyfin/cache" }
+                - name: RESTIC_PASSWORD
+                  valueFrom: { secretKeyRef: { name: restic, key: RESTIC_PASSWORD } }
+                - name: GATUS_TOKEN
+                  valueFrom: { secretKeyRef: { name: restic, key: GATUS_TOKEN } }
+              resources:
+                requests: { cpu: 50m, memory: 128Mi }
+                limits: { memory: 1Gi }
+              volumeMounts:
+                - { name: scripts, mountPath: /scripts }
+                - { name: cache, mountPath: /cache }
+                - { name: jellyfin, mountPath: /host/jellyfin, readOnly: true }
+                - { name: k3s-storage, mountPath: /host/k3s-storage, readOnly: true }
+          volumes:
+            - { name: scripts, configMap: { name: backup-script } }
+            - { name: cache, hostPath: { path: /var/cache/restic, type: DirectoryOrCreate } }
+            - { name: jellyfin, hostPath: { path: /var/lib/jellyfin, type: Directory } }
+            - { name: k3s-storage, hostPath: { path: /var/lib/rancher/k3s/storage, type: Directory } }
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: backup-server2
+  namespace: backup
+spec:
+  schedule: "45 3 * * *"
+  timeZone: UTC
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 1
+      activeDeadlineSeconds: 14400
+      template:
+        spec:
+          restartPolicy: Never
+          nodeSelector: { kubernetes.io/hostname: landonserver2 }
+          containers:
+            - name: restic
+              image: restic/restic:0.20.0
+              command: [/bin/sh, /scripts/backup.sh]
+              env:
+                - { name: HOST, value: server2 }
+                - { name: RESTIC_REPOSITORY, value: "rest:http://repo-on-server1.backup.svc.cluster.local:8000/server2" }
+                - { name: RESTIC_CACHE_DIR, value: /cache }
+                - { name: BACKUP_PATHS, value: "/dumps /host/k3s-storage" }
+                # Live Postgres data dirs are not consistent on disk; the dumps above cover them.
+                - { name: EXCLUDES, value: "*_data-postgres-0 *_data-glitchtip-postgres-0" }
+                - { name: FRESH_FILES, value: "/dumps/communication-hub.dump /dumps/csgo-hub.dump" }
+                - name: RESTIC_PASSWORD
+                  valueFrom: { secretKeyRef: { name: restic, key: RESTIC_PASSWORD } }
+                - name: GATUS_TOKEN
+                  valueFrom: { secretKeyRef: { name: restic, key: GATUS_TOKEN } }
+              resources:
+                requests: { cpu: 50m, memory: 128Mi }
+                limits: { memory: 1Gi }
+              volumeMounts:
+                - { name: scripts, mountPath: /scripts }
+                - { name: cache, mountPath: /cache }
+                - { name: dumps, mountPath: /dumps, readOnly: true }
+                - { name: k3s-storage, mountPath: /host/k3s-storage, readOnly: true }
+          volumes:
+            - { name: scripts, configMap: { name: backup-script } }
+            - { name: cache, hostPath: { path: /var/cache/restic, type: DirectoryOrCreate } }
+            - { name: dumps, hostPath: { path: /home/landon/backups/dumps, type: DirectoryOrCreate } }
+            - { name: k3s-storage, hostPath: { path: /var/lib/rancher/k3s/storage, type: Directory } }
+---
+# csgo-hub runs in docker compose on server2 and publishes Postgres on the host's :5432.
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: dump-csgo-hub
+  namespace: backup
+spec:
+  schedule: "0 3 * * *"
+  timeZone: UTC
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 2
+      activeDeadlineSeconds: 1800
+      template:
+        spec:
+          restartPolicy: Never
+          nodeSelector: { kubernetes.io/hostname: landonserver2 }
+          containers:
+            - name: pg-dump
+              image: postgres:16.16-alpine
+              command:
+                - /bin/sh
+                - -ec
+                - |
+                  pg_dump -h 192.168.1.51 -p 5432 -U csgohub -Fc csgohub > /dumps/csgo-hub.dump.tmp
+                  mv /dumps/csgo-hub.dump.tmp /dumps/csgo-hub.dump
+                  ls -l /dumps/csgo-hub.dump
+              env:
+                - name: PGPASSWORD
+                  valueFrom: { secretKeyRef: { name: csgo-hub-db, key: PGPASSWORD } }
+              resources:
+                requests: { cpu: 20m, memory: 64Mi }
+                limits: { memory: 512Mi }
+              volumeMounts: [{ name: dumps, mountPath: /dumps }]
+          volumes:
+            - { name: dumps, hostPath: { path: /home/landon/backups/dumps, type: DirectoryOrCreate } }
+---
+# Lives in the communication-hub namespace so it can read that app's own DB settings and
+# password (Secrets can't be referenced across namespaces). Writes to server2's dumps folder.
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: dump-communication-hub
+  namespace: communication-hub
+spec:
+  schedule: "0 3 * * *"
+  timeZone: UTC
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 2
+      activeDeadlineSeconds: 1800
+      template:
+        spec:
+          restartPolicy: Never
+          nodeSelector: { kubernetes.io/hostname: landonserver2 }
+          containers:
+            - name: pg-dump
+              image: postgres:16.16-alpine
+              command:
+                - /bin/sh
+                - -ec
+                - |
+                  pg_dump -h "$POSTGRES_HOST" -p "$POSTGRES_PORT" -U "$POSTGRES_USER" -Fc "$POSTGRES_DB" > /dumps/communication-hub.dump.tmp
+                  mv /dumps/communication-hub.dump.tmp /dumps/communication-hub.dump
+                  ls -l /dumps/communication-hub.dump
+              env:
+                - name: POSTGRES_HOST
+                  valueFrom: { configMapKeyRef: { name: communication-hub-config, key: POSTGRES_HOST } }
+                - name: POSTGRES_PORT
+                  valueFrom: { configMapKeyRef: { name: communication-hub-config, key: POSTGRES_PORT } }
+                - name: POSTGRES_USER
+                  valueFrom: { configMapKeyRef: { name: communication-hub-config, key: POSTGRES_USER } }
+                - name: POSTGRES_DB
+                  valueFrom: { configMapKeyRef: { name: communication-hub-config, key: POSTGRES_DB } }
+                - name: PGPASSWORD
+                  valueFrom: { secretKeyRef: { name: communication-hub-secrets, key: POSTGRES_PASSWORD } }
+              resources:
+                requests: { cpu: 20m, memory: 64Mi }
+                limits: { memory: 512Mi }
+              volumeMounts: [{ name: dumps, mountPath: /dumps }]
+          volumes:
+            - { name: dumps, hostPath: { path: /home/landon/backups/dumps, type: DirectoryOrCreate } }

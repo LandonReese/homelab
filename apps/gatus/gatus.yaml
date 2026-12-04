@@ -1,0 +1,207 @@
+# Gatus: uptime checks + Discord alerts. https://github.com/TwiN/gatus
+# https://status.tail2d1c89.ts.net (tailnet only). Edit the checks in the ConfigMap below.
+# Runs on server2 so it can still alert if server1 (the control plane) goes down.
+#
+# Secret gatus/gatus (created by scripts/create-ops-secrets.sh):
+#   DISCORD_WEBHOOK_URL  alerts channel webhook
+#   HEARTBEAT_TOKEN      bearer token the backup jobs use to report in (same as backup/restic GATUS_TOKEN)
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: gatus
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: gatus
+  namespace: gatus
+data:
+  config.yaml: |
+    storage:
+      type: sqlite
+      path: /data/data.db
+    ui:
+      title: Homelab status
+      header: Homelab status
+    alerting:
+      discord:
+        webhook-url: "${DISCORD_WEBHOOK_URL}"
+        default-alert:
+          enabled: true
+          failure-threshold: 3
+          success-threshold: 2
+          send-on-resolved: true
+    endpoints:
+      # Public sites (through the Cloudflare tunnels)
+      - name: davecs.com
+        group: public
+        url: https://davecs.com/
+        interval: 2m
+        alerts: [{ type: discord }]
+        conditions: ["[STATUS] == 200", "[CERTIFICATE_EXPIRATION] > 168h"]
+      - name: csgo-hub.com
+        group: public
+        url: https://csgo-hub.com/
+        interval: 2m
+        alerts: [{ type: discord }]
+        conditions: ["[STATUS] == 200", "[CERTIFICATE_EXPIRATION] > 168h"]
+      # Host services (LAN)
+      - name: jellyfin
+        group: hosts
+        url: http://192.168.1.50:8096/health
+        interval: 2m
+        conditions: ["[STATUS] < 400"]
+        alerts: [{ type: discord }]
+      - name: media-uploader
+        group: hosts
+        url: http://192.168.1.50:8095/
+        interval: 2m
+        conditions: ["[STATUS] < 400"]
+        alerts: [{ type: discord }]
+      - name: k3s-api
+        group: hosts
+        url: tcp://192.168.1.50:6443
+        interval: 2m
+        conditions: ["[CONNECTED] == true"]
+        alerts: [{ type: discord }]
+      # Cluster tools (checked inside the cluster, behind the tailnet ingresses)
+      - name: homepage
+        group: tools
+        url: http://homepage.homepage.svc.cluster.local:3000/
+        interval: 2m
+        conditions: ["[STATUS] < 400"]
+        alerts: [{ type: discord }]
+      - name: headlamp
+        group: tools
+        url: http://headlamp.headlamp.svc.cluster.local/
+        interval: 2m
+        conditions: ["[STATUS] < 400"]
+        alerts: [{ type: discord }]
+      - name: files
+        group: tools
+        url: http://filebrowser.filebrowser.svc.cluster.local/health
+        interval: 2m
+        conditions: ["[STATUS] < 400"]
+        alerts: [{ type: discord }]
+      - name: csfloat-watch
+        group: tools
+        url: http://csfloat-watch.csfloat-watch.svc.cluster.local/
+        interval: 2m
+        conditions: ["[STATUS] < 400"]
+        alerts: [{ type: discord }]
+      - name: beszel
+        group: tools
+        url: http://beszel.beszel.svc.cluster.local:8090/api/health
+        interval: 2m
+        conditions: ["[STATUS] < 400"]
+        alerts: [{ type: discord }]
+      - name: glitchtip
+        group: tools
+        url: http://glitchtip.glitchtip.svc.cluster.local/
+        interval: 2m
+        conditions: ["[STATUS] < 400"]
+        alerts: [{ type: discord }]
+    # Pushed by the nightly backup jobs (apps/backup). No report within 26 h = alert.
+    external-endpoints:
+      - name: server1
+        group: backups
+        token: "${HEARTBEAT_TOKEN}"
+        heartbeat: { interval: 26h }
+        alerts: [{ type: discord, failure-threshold: 1 }]
+      - name: server2
+        group: backups
+        token: "${HEARTBEAT_TOKEN}"
+        heartbeat: { interval: 26h }
+        alerts: [{ type: discord, failure-threshold: 1 }]
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: gatus-data
+  namespace: gatus
+spec:
+  accessModes: [ReadWriteOnce]
+  storageClassName: local-path
+  resources:
+    requests:
+      storage: 1Gi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: gatus
+  namespace: gatus
+  labels:
+    app.kubernetes.io/name: gatus
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: gatus
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: gatus
+      annotations:
+        # bump to force a restart after editing the ConfigMap
+        homelab/config-rev: "1"
+    spec:
+      nodeSelector:
+        kubernetes.io/hostname: landonserver2
+      containers:
+        - name: gatus
+          image: twinproduction/gatus:v5.38.0
+          env:
+            - { name: GATUS_CONFIG_PATH, value: /config/config.yaml }
+          envFrom:
+            - secretRef: { name: gatus }
+          ports:
+            - name: http
+              containerPort: 8080
+          readinessProbe:
+            httpGet: { path: /health, port: http }
+          livenessProbe:
+            httpGet: { path: /health, port: http }
+            periodSeconds: 30
+          resources:
+            requests: { cpu: 10m, memory: 32Mi }
+            limits: { memory: 256Mi }
+          volumeMounts:
+            - { name: config, mountPath: /config }
+            - { name: data, mountPath: /data }
+      volumes:
+        - name: config
+          configMap: { name: gatus }
+        - name: data
+          persistentVolumeClaim: { claimName: gatus-data }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: gatus
+  namespace: gatus
+spec:
+  selector:
+    app.kubernetes.io/name: gatus
+  ports:
+    - name: http
+      port: 80
+      targetPort: http
+---
+# https://status.tail2d1c89.ts.net
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: gatus
+  namespace: gatus
+spec:
+  ingressClassName: tailscale
+  defaultBackend:
+    service:
+      name: gatus
+      port:
+        number: 80
+  tls:
+    - hosts: [status]

@@ -1,24 +1,50 @@
-# Filebrowser: web file manager for your data. https://filebrowser.org
+# FileBrowser Quantum: web file manager. https://filebrowserquantum.com
+# Replaced the original Filebrowser (upstream archived 2026-09-01) on 2026-12-03; same URL.
 # Serves /home/landon/homelab/media on server1 (the same folder the old Docker
-# container on :3333 uses). On first start it creates user "admin" and prints a
-# random password in the pod log:
-#   kubectl -n filebrowser logs deploy/filebrowser | grep -i password
+# container on :3333 uses). On first start it creates user "admin" with a random
+# password, printed once in the pod log, and asks you to change it at first login:
+#   kubectl -n filebrowser logs deploy/filebrowser | grep -i "admin password"
 apiVersion: v1
 kind: Namespace
 metadata:
   name: filebrowser
 ---
 apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: filebrowser-config
+  namespace: filebrowser
+data:
+  config.yaml: |
+    http:
+      port: 8080
+    server:
+      cacheDir: /home/filebrowser/data/tmp
+      database:
+        path: /home/filebrowser/data/database.sqlite
+      sources:
+        - path: /srv
+          name: media
+          config:
+            defaultEnabled: true
+    auth:
+      adminUsername: admin
+      methods:
+        password:
+          enabled: true
+          signup: false
+---
+apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
-  name: filebrowser-db
+  name: filebrowser-data
   namespace: filebrowser
 spec:
   accessModes: [ReadWriteOnce]
   storageClassName: local-path
   resources:
     requests:
-      storage: 1Gi
+      storage: 2Gi
 ---
 apiVersion: apps/v1
 kind: Deployment
@@ -38,6 +64,9 @@ spec:
     metadata:
       labels:
         app.kubernetes.io/name: filebrowser
+      annotations:
+        # bump to force a restart after editing the ConfigMap
+        homelab/config-rev: "1"
     spec:
       # The data lives on server1's disk, so the pod must run there.
       nodeSelector:
@@ -48,33 +77,36 @@ spec:
         fsGroup: 1000
       containers:
         - name: filebrowser
-          image: filebrowser/filebrowser:v2.63.23
+          image: gtstef/filebrowser:2.1.0-stable
           env:
-            - name: FB_DATABASE
-              value: /database/filebrowser.db
-            - name: FB_ROOT
-              value: /srv
-            - name: FB_PORT
-              value: "8080"
-            - name: FB_ADDRESS
-              value: 0.0.0.0
+            - { name: FILEBROWSER_CONFIG, value: /config/config.yaml }
           ports:
             - name: http
               containerPort: 8080
+          readinessProbe:
+            httpGet: { path: /health, port: http }
+          livenessProbe:
+            httpGet: { path: /health, port: http }
+            periodSeconds: 30
+            failureThreshold: 5
           resources:
-            requests: { cpu: 25m, memory: 64Mi }
-            limits: { memory: 512Mi }
+            requests: { cpu: 25m, memory: 128Mi }
+            limits: { memory: 1Gi }
           volumeMounts:
             - { name: data, mountPath: /srv }
-            - { name: db, mountPath: /database }
+            - { name: state, mountPath: /home/filebrowser/data }
+            - { name: config, mountPath: /config }
       volumes:
         - name: data
           hostPath:
             path: /home/landon/homelab/media
             type: Directory
-        - name: db
+        - name: state
           persistentVolumeClaim:
-            claimName: filebrowser-db
+            claimName: filebrowser-data
+        - name: config
+          configMap:
+            name: filebrowser-config
 ---
 apiVersion: v1
 kind: Service

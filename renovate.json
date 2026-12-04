@@ -1,0 +1,79 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": [
+    "config:recommended",
+    ":dependencyDashboard",
+    ":semanticCommitsDisabled"
+  ],
+  "timezone": "UTC",
+  "schedule": [
+    "before 6am on saturday"
+  ],
+  "prConcurrentLimit": 5,
+  "labels": [
+    "renovate"
+  ],
+  "kubernetes": {
+    "managerFilePatterns": [
+      "/^(apps|infrastructure)/.+\\.ya?ml$/"
+    ]
+  },
+  "flux": {
+    "managerFilePatterns": [
+      "/^(infrastructure|clusters)/.+\\.ya?ml$/"
+    ]
+  },
+  "customManagers": [
+    {
+      "customType": "regex",
+      "managerFilePatterns": [
+        "/^inventory/homelab\\.env$/"
+      ],
+      "datasourceTemplate": "github-releases",
+      "description": "k3s version in the inventory (upgrading is a manual host job)",
+      "matchStrings": [
+        "K3S_VERSION=(?<currentValue>\\S+)"
+      ],
+      "depNameTemplate": "k3s-io/k3s"
+    },
+    {
+      "customType": "regex",
+      "managerFilePatterns": [
+        "/^inventory/homelab\\.env$/"
+      ],
+      "datasourceTemplate": "github-releases",
+      "extractVersionTemplate": "^v?(?<version>.*)$",
+      "description": "Flux version in the inventory (upgrade with flux install / bootstrap)",
+      "matchStrings": [
+        "FLUX_VERSION=(?<currentValue>\\S+)"
+      ],
+      "depNameTemplate": "fluxcd/flux2"
+    }
+  ],
+  "packageRules": [
+    {
+      "description": "App images built by CI (sha tags) are bumped by hand",
+      "matchPackageNames": [
+        "ghcr.io/landonreese/**"
+      ],
+      "enabled": false
+    },
+    {
+      "description": "Postgres major upgrades need a dump/restore, never a tag bump",
+      "matchPackageNames": [
+        "postgres"
+      ],
+      "matchUpdateTypes": [
+        "major"
+      ],
+      "enabled": false
+    },
+    {
+      "description": "Keep each image's variant (e.g. -alpine, -stable)",
+      "matchDatasources": [
+        "docker"
+      ],
+      "versioning": "docker"
+    }
+  ]
+}

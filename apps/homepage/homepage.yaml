@@ -98,9 +98,9 @@ data:
             namespace: csfloat-watch
             app: csfloat-watch
         - Files:
-            icon: filebrowser.png
+            icon: filebrowser-quantum.png
             href: https://files.tail2d1c89.ts.net
-            description: Browse, upload & share your data
+            description: FileBrowser Quantum · browse, upload & share
             namespace: filebrowser
             app: filebrowser
         - Cluster:
@@ -109,6 +109,24 @@ data:
             description: Headlamp · logs, restarts, deploys
             namespace: headlamp
             app: headlamp
+        - Status:
+            icon: gatus.png
+            href: https://status.tail2d1c89.ts.net
+            description: Gatus · uptime checks → Discord
+            namespace: gatus
+            app: gatus
+        - Servers:
+            icon: beszel.png
+            href: https://beszel.tail2d1c89.ts.net
+            description: Beszel · CPU, RAM, disk, temps
+            namespace: beszel
+            app: beszel
+        - Errors:
+            icon: glitchtip.png
+            href: https://glitchtip.tail2d1c89.ts.net
+            description: GlitchTip · app error tracking
+            namespace: glitchtip
+            app: glitchtip
         - Traefik:
             icon: traefik.png
             description: Web traffic router (ports 80/443)
@@ -175,7 +193,7 @@ spec:
         app.kubernetes.io/name: homepage
       annotations:
         # bump to force a restart after editing the ConfigMap
-        homelab/config-rev: "3"
+        homelab/config-rev: "4"
     spec:
       serviceAccountName: homepage
       automountServiceAccountToken: true
