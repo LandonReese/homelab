@@ -56,6 +56,6 @@ A deploy key is scoped to this one repo and never expires.
   the cluster runs `voice-202605162252`, so pin tags before handing it to Flux (needs a deploy key; the repo is private).
 - **Offsite backups.** Backblaze B2 bucket + `restic copy` from both repos. Needs your B2 account.
 - **Legacy docker filebrowser** on server1 :3333 is also archived upstream: retire it?
-- **csgo-hub Postgres listens on server2's LAN :5432** (docker `ports:`). Bind it to 127.0.0.1 if nothing outside needs it (the dump job would then need host networking).
+- ~~**csgo-hub Postgres listens on server2's LAN :5432**~~ Done: it now binds to 127.0.0.1, and since 2026-12-12 the `dump-csgo-hub` job uses host networking to reach it (it had failed every night since the change).
 - **Spare disks.** server1 `nvme0n1p3` (205 G, unused) and server2 `/home` (191 G free) could hold
   local-path storage and backups.
