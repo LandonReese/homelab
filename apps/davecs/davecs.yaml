@@ -1,4 +1,4 @@
-# davecs: The CS2 Skin Museum, a walk-through of Landon's CS2 collection, synced from the public
+# davecs: The CS2 Skin Museum, Landon's CS2 collection laid out as levels you scroll down, synced from the public
 # Steam inventory every 6 hours. Code: LandonReese/davecs (private; CI builds the image).
 # Deploy a new version by bumping the image sha tag below.
 #
@@ -24,6 +24,43 @@ spec:
   resources:
     requests:
       storage: 2Gi
+---
+# The museum's levels (and float filter): edit this list, push, and the site updates within about a
+# minute (no restart: the file is re-read on every request). Format notes are in the comments below.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: davecs-levels
+  namespace: davecs
+data:
+  levels.txt: |
+    # The museum's levels, top to bottom. Edit, push, and the site updates within a minute.
+    #
+    # "## Name" starts a level. Under it:
+    #   type: pistols          every item of a type (knives gloves rifles snipers pistols smgs heavy agents)
+    #   Zeus                   any item whose name contains that text (case doesn't matter)
+    #   AWP | The Prince @ 0.007   only the copy whose float starts with 0.007
+    #   *                      everything no other level takes
+    # Name lines win over type lines, which win over "*". Items no level takes aren't shown.
+    # Delete every "##" level to go back to one floor per rarity.
+
+    # Show only copies whose float starts with one of these; the "except" types always show.
+    only floats: 0.007 0.07
+    except: agents gloves
+
+    ## Agents, Knives & Gloves
+    type: agents knives gloves
+
+    ## Pistols & Zeus
+    type: pistols
+    Zeus
+
+    ## Heavy, SMGs & More
+    type: heavy smgs
+    *
+
+    ## Rifles & Snipers
+    type: rifles snipers
 ---
 apiVersion: apps/v1
 kind: Deployment
@@ -52,12 +89,13 @@ spec:
         fsGroup: 1000
       containers:
         - name: davecs
-          image: ghcr.io/landonreese/davecs:sha-b41ab54e0ba1e4f0aa33b8c081c4882cb4f7d377
+          image: ghcr.io/landonreese/davecs:sha-4baec424e65dff763f356235960cb1af5d7ca824
           env:
             - { name: STEAM_ID, value: "https://steamcommunity.com/id/paintballdave/" }
             - { name: SYNC_HOURS, value: "6" }
             - { name: CURATOR, value: Landon }
             - { name: DATA_DIR, value: /data }
+            - { name: LEVELS_FILE, value: /config/levels.txt }
           ports:
             - name: http
               containerPort: 8080
@@ -76,9 +114,12 @@ spec:
             capabilities: { drop: [ALL] }
           volumeMounts:
             - { name: data, mountPath: /data }
+            - { name: levels, mountPath: /config, readOnly: true }
       volumes:
         - name: data
           persistentVolumeClaim: { claimName: davecs-data }
+        - name: levels
+          configMap: { name: davecs-levels }
 ---
 apiVersion: v1
 kind: Service
