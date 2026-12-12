@@ -32,7 +32,7 @@ kubectl apply -k "$REPO_DIR/clusters/my-homelab/flux-system"
 kubectl -n flux-system wait --for=condition=Available deploy --all --timeout=300s
 echo "waiting for Flux to apply infrastructure + apps (up to 10 min)..."
 for k in flux-system infrastructure apps; do
-  for i in $(seq 1 60); do kubectl -n flux-system get kustomization "$k" >/dev/null 2>&1 && break; sleep 10; done
+  for _ in $(seq 1 60); do kubectl -n flux-system get kustomization "$k" >/dev/null 2>&1 && break; sleep 10; done
   kubectl -n flux-system wait --for=condition=Ready kustomization "$k" --timeout=600s || echo "WARN: $k not Ready yet"
 done
 

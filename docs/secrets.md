@@ -28,6 +28,7 @@ all of them into one gpg-encrypted bundle, which you store off the servers.
 | Beszel / GlitchTip logins | their DBs | (none) | sign up again on a fresh install |
 
 **Known gaps**
+
 - `communication-hub/ghcr-pull` likely holds an expired token: copying it to csfloat-watch could not pull (2026-11-30). Communication-hub only runs because its images are cached, so a redeploy or new node will fail to pull. Refresh it with a new PAT.
 - `apps/sample-secret/secret.sops.yaml` is encrypted to an age key that no longer exists, so it is disabled.
 

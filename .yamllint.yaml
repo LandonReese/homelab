@@ -1,0 +1,31 @@
+# yamllint config: matches the style this repo already uses.
+# Run: make lint (or yamllint .)
+extends: default
+
+ignore: |
+  clusters/*/flux-system/gotk-components.yaml
+  media/
+  # Dead SOPS file (age key lost, not deployed); remove with apps/sample-secret
+  apps/sample-secret/
+
+rules:
+  # Inline maps are written with spaces: `{ name: x, value: y }`
+  braces:
+    min-spaces-inside: 0
+    max-spaces-inside: 1
+  brackets:
+    min-spaces-inside: 0
+    max-spaces-inside: 1
+  # Manifests don't start with `---`
+  document-start: disable
+  # Long URLs, image refs and inline config are fine
+  line-length: disable
+  # Both `- item` styles under a key are in use (Flux generates the unindented one)
+  indentation:
+    spaces: 2
+    indent-sequences: whatever
+  # "on:" in GitHub Actions and yes/no values in configs
+  truthy:
+    check-keys: false
+  comments:
+    min-spaces-from-content: 1

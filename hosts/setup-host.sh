@@ -20,7 +20,7 @@ for a in "$@"; do [ "$a" = --apply-network ] && APPLY_NET=yes; done
 case "$HOST_KEY" in server1|server2) ;; *) echo "usage: sudo $0 <server1|server2> [SECRETS_DIR] [--apply-network]"; exit 2;; esac
 [ "$(id -u)" = 0 ] || { echo "run with sudo"; exit 1; }
 
-up=$(echo "$HOST_KEY" | tr a-z A-Z)
+up=$(echo "$HOST_KEY" | tr '[:lower:]' '[:upper:]')
 HOSTNAME_WANT=$(eval echo "\$${up}_HOSTNAME"); IP=$(eval echo "\$${up}_IP")
 ROLE=$(eval echo "\$${up}_ROLE");             SEP_HOME=$(eval echo "\$${up}_HOME_SEPARATE_DISK")
 U=$ADMIN_USER; UHOME=$(getent passwd "$U" | cut -d: -f6)
@@ -50,7 +50,7 @@ systemctl enable --now sshd NetworkManager NetworkManager-wait-online systemd-ti
 
 step "/home mount resilience"
 if [ "$SEP_HOME" = yes ] && grep -qE '^[^#].*\s/home\s' /etc/fstab; then
-  if grep -E '^[^#].*\s/home\s' /etc/fstab | grep -q nofail; then echo "    /home already nofail"
+  if grep -q nofail <<<"$(grep -E '^[^#].*\s/home\s' /etc/fstab)"; then echo "    /home already nofail"
   else
     cp -a /etc/fstab "/etc/fstab.bak-$(date +%s)"
     # 4th field = options. nofail: a dead /home disk must not stop the cluster from booting.
@@ -81,7 +81,7 @@ if [ "$ROLE" = server ]; then
   install -d -o "$U" -g "$U" "$UHOME/.kube"
   install -m600 -o "$U" -g "$U" /etc/rancher/k3s/k3s.yaml "$UHOME/.kube/config"
   step "flux CLI $FLUX_VERSION"
-  if ! command -v flux >/dev/null || ! flux --version 2>/dev/null | grep -q "$FLUX_VERSION"; then
+  if ! command -v flux >/dev/null || ! grep -q "$FLUX_VERSION" <<<"$(flux --version 2>/dev/null)"; then
     curl -sfL "https://github.com/fluxcd/flux2/releases/download/v$FLUX_VERSION/flux_${FLUX_VERSION}_linux_amd64.tar.gz" | tar -xz -C /usr/local/bin flux
   fi; flux --version
 else
