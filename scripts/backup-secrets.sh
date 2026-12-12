@@ -18,6 +18,7 @@ K8S_SECRETS=(
   tailscale/operator-oauth
   csfloat-watch/csfloat-watch
   csfloat-watch/ghcr-pull
+  davecs/ghcr-pull
   backup/restic
   backup/csgo-hub-db
   gatus/gatus

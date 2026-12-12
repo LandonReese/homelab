@@ -9,6 +9,7 @@ resources:
   - gatus
   - beszel
   - glitchtip
+  - davecs
   # sample-secret is disabled: it is SOPS-encrypted with an age key that no
   # longer exists, and Flux has no decryption configured, so it cannot apply.
   # - sample-secret

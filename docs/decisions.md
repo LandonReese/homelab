@@ -2,6 +2,14 @@
 
 Newest first. One entry per decision: what, why, and what would change it.
 
+## 2026-12-12: davecs.com becomes The CS2 Skin Museum; communication-hub is retired
+
+The museum (`LandonReese/davecs`, `apps/davecs`) syncs the public Steam inventory into a SQLite cache
+that never deletes rows, so the collection grows and sold items stay as past exhibits. It runs in
+Flux like csfloat-watch (private CI image, sha tags bumped by hand). It first goes live on the tailnet
+(`museum`) for a check, then takes over davecs.com through the existing tunnel and Traefik. Then
+communication-hub is deleted with all its data, at Landon's choice (no archive kept).
+
 ## 2026-12-12: Lint everything in one script; CI + pre-commit run the same thing
 
 `scripts/lint.sh` runs yamllint, kustomize + kubeconform (Kubernetes and Flux CRD schemas, at the
