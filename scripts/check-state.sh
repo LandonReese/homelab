@@ -25,7 +25,7 @@ for h in server1 server2; do
   sec "$h ($want_name, $want_ip, $role)"
   if ! r $h true; then fail "$h unreachable over SSH"; continue; fi
   [ "$(r $h uname -n)" = "$want_name" ] && pass "hostname" || fail "hostname is $(r $h uname -n), want $want_name"
-  r $h "ip -4 -br addr" | grep -q " $want_ip/" && pass "LAN IP $want_ip" || fail "LAN IP $want_ip not configured"
+  grep -q " $want_ip/" <<<"$(r $h "ip -4 -br addr")" && pass "LAN IP $want_ip" || fail "LAN IP $want_ip not configured"
   units="sshd NetworkManager NetworkManager-wait-online docker tailscaled cloudflared systemd-timesyncd"
   [ $role = server ] && units="$units k3s" || units="$units k3s-agent"
   [ $h = server1 ] && units="$units jellyfin media-uploader"
@@ -36,15 +36,15 @@ for h in server1 server2; do
   failed=$(r $h "systemctl --failed --no-legend --plain | awk '{print \$1}' | tr '\n' ' '")
   [ -z "${failed// }" ] && pass "no failed units" || warn "failed units: $failed"
   ts=$(r $h "tailscale status --self --peers=false 2>&1")
-  echo "$ts" | grep -q "$want_name" && pass "tailscale logged in" || fail "tailscale: $(echo "$ts" | head -1)"
-  echo "$ts" | grep -q "client version" && warn "tailscaled not restarted after upgrade ($(echo "$ts" | grep -o '"[0-9.]*"' | tr '\n' ' '))"
+  grep -q "$want_name" <<<"$ts" && pass "tailscale logged in" || fail "tailscale: $(echo "$ts" | head -1)"
+  grep -q "client version" <<<"$ts" && warn "tailscaled not restarted after upgrade ($(echo "$ts" | grep -o '"[0-9.]*"' | tr '\n' ' '))"
   for m in / /home; do
     use=$(r $h "df --output=pcent $m | tail -1 | tr -dc 0-9")
     if [ -z "$use" ]; then warn "$m: no df"; elif [ "$use" -ge 85 ]; then fail "$m ${use}% full (k8s evicts pods ~85-90%)"
     elif [ "$use" -ge 70 ]; then warn "$m ${use}% full"; else pass "$m ${use}% used"; fi
   done
   if [ "$sep" = yes ]; then
-    r $h "grep -E '^[^#].*\s/home\s' /etc/fstab" | grep -q nofail && pass "/home has nofail" \
+    grep -q nofail <<<"$(r $h "grep -E '^[^#].*\s/home\s' /etc/fstab")" && pass "/home has nofail" \
       || warn "/home (separate disk) lacks nofail: a dead disk blocks boot (fix: setup-host.sh)"
   fi
   [ "$(r $h uname -r)" = "$(r $h "ls /usr/lib/modules | sort -V | tail -1")" ] && pass "running kernel = installed" \
@@ -54,9 +54,9 @@ done
 sec "cluster"
 nodes=$(k "kubectl get nodes --no-headers")
 for n in $SERVER1_HOSTNAME $SERVER2_HOSTNAME; do
-  echo "$nodes" | grep -q "^$n .*Ready" && pass "node $n Ready" || fail "node $n not Ready"
+  grep -q "^$n .*Ready" <<<"$nodes" && pass "node $n Ready" || fail "node $n not Ready"
 done
-echo "$nodes" | grep -q "$K3S_VERSION" && pass "k3s $K3S_VERSION" || warn "k3s version differs from inventory ($K3S_VERSION)"
+grep -q "$K3S_VERSION" <<<"$nodes" && pass "k3s $K3S_VERSION" || warn "k3s version differs from inventory ($K3S_VERSION)"
 while read -r kind name ready msg; do
   [ -z "$kind" ] && continue
   [ "$ready" = True ] && pass "flux $kind/$name" || fail "flux $kind/$name: $msg"

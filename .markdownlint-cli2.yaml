@@ -1,0 +1,16 @@
+# markdownlint: catch broken structure, not style. Run: make lint (or markdownlint-cli2)
+config:
+  default: true
+  MD013: false # line length: docs use long table rows
+  MD033: false # inline HTML (<br/> in mermaid, <placeholders>)
+  MD034: false # bare URLs are fine in tables
+  MD036: false # **bold** lines used as small labels
+  MD041: false # first line needn't be a heading (SKILL.md frontmatter)
+  MD060: false # table pipe spacing
+  MD024:
+    siblings_only: true # same subheading under different sections is fine
+globs:
+  - "**/*.md"
+ignores:
+  - media/**
+  - node_modules/**
