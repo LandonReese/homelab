@@ -71,6 +71,9 @@ A deploy key is scoped to this one repo and never expires.
 
 ## Open
 
+- **Alerts have no destination yet (2026-12-12).** No Discord channel for now, so Gatus, Flux and Beszel
+  record problems but notify no one: check https://status.tail2d1c89.ts.net or `make status`. Add a webhook
+  with `./scripts/create-ops-secrets.sh --discord`.
 - **communication-hub → Flux.** It's applied by hand today. Its repo pins frontend `:latest`, but
   the cluster runs `voice-202605162252`, so pin tags before handing it to Flux (needs a deploy key; the repo is private).
 - **Offsite backups.** Backblaze B2 bucket + `restic copy` from both repos. Needs your B2 account.
