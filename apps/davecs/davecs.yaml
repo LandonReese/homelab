@@ -1,0 +1,110 @@
+# davecs: The CS2 Skin Museum, a walk-through of Landon's CS2 collection, synced from the public
+# Steam inventory every 6 hours. Code: LandonReese/davecs (private; CI builds the image).
+# Deploy a new version by bumping the image sha tag below.
+#
+# Preview: https://museum.tail2d1c89.ts.net (tailnet only). Public: davecs.com, once the
+# communication-hub Ingress for that host is gone (see docs/decisions.md 2026-12-12).
+#
+# Secret davecs/ghcr-pull (docker-registry, ghcr.io): the image is private. See docs/secrets.md.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: davecs
+---
+# SQLite cache of every item ever seen + downloaded images. Losing it loses the
+# "past exhibits" history, so it's in the nightly backups (local-path PVC).
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: davecs-data
+  namespace: davecs
+spec:
+  accessModes: [ReadWriteOnce]
+  storageClassName: local-path
+  resources:
+    requests:
+      storage: 2Gi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: davecs
+  namespace: davecs
+  labels:
+    app.kubernetes.io/name: davecs
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate # one writer for the SQLite file
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: davecs
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: davecs
+    spec:
+      imagePullSecrets:
+        - name: ghcr-pull
+      securityContext:
+        runAsUser: 1000 # "node" in the image
+        runAsGroup: 1000
+        fsGroup: 1000
+      containers:
+        - name: davecs
+          image: ghcr.io/landonreese/davecs:sha-b864c82d926528d68f0659454a7a732e8bc82588
+          env:
+            - { name: STEAM_ID, value: "https://steamcommunity.com/id/paintballdave/" }
+            - { name: SYNC_HOURS, value: "6" }
+            - { name: CURATOR, value: Landon }
+            - { name: DATA_DIR, value: /data }
+          ports:
+            - name: http
+              containerPort: 8080
+          readinessProbe:
+            httpGet: { path: /healthz, port: http }
+          livenessProbe:
+            httpGet: { path: /healthz, port: http }
+            initialDelaySeconds: 10
+            periodSeconds: 30
+          resources:
+            requests: { cpu: 10m, memory: 64Mi }
+            limits: { memory: 256Mi }
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: { drop: [ALL] }
+          volumeMounts:
+            - { name: data, mountPath: /data }
+      volumes:
+        - name: data
+          persistentVolumeClaim: { claimName: davecs-data }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: davecs
+  namespace: davecs
+spec:
+  selector:
+    app.kubernetes.io/name: davecs
+  ports:
+    - name: http
+      port: 8080
+      targetPort: http
+---
+# Preview: https://museum.tail2d1c89.ts.net (tailnet only)
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: davecs-preview
+  namespace: davecs
+spec:
+  ingressClassName: tailscale
+  defaultBackend:
+    service:
+      name: davecs
+      port:
+        number: 8080
+  tls:
+    - hosts: [museum]
