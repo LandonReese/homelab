@@ -77,7 +77,9 @@ sec "backups"
 while read -r name last; do
   [ -z "$name" ] && continue
   if [ -z "$last" ]; then warn "backup/$name has not completed yet"; continue; fi
-  age=$(( ($(date +%s) - $(date -d "$last" +%s)) / 3600 ))
+  # BSD date (macOS) first, then GNU date (Linux)
+  ts=$(date -u -j -f '%Y-%m-%dT%H:%M:%SZ' "$last" +%s 2>/dev/null || date -d "$last" +%s)
+  age=$(( ($(date +%s) - ts) / 3600 ))
   [ $age -le 26 ] && pass "backup/$name last success ${age}h ago" || fail "backup/$name last success ${age}h ago (want <= 26h)"
 done < <(k "kubectl -n backup get cronjob backup-server1 backup-server2 -o jsonpath='{range .items[*]}{.metadata.name} {.status.lastSuccessfulTime}{\"\\n\"}{end}'")
 
