@@ -92,7 +92,7 @@ pinned or where its data lives.
 | Data | Where | Size (2026-11-30) |
 |---|---|---|
 | Media library | server1 `/home/landon/homelab/media` | 107 GB |
-| CS2 museum cache (SQLite + item images; sold items stay as past exhibits) | PVC `davecs/davecs-data` | 2 GiB claim |
+| CS2 museum cache (SQLite: items, every copy's float, item images; sold items stay as past exhibits) | PVC `davecs/davecs-data` | 2 GiB claim |
 | csgo-hub Postgres (live) | docker volume `postgres_data` on server2 | – |
 | Jellyfin config/metadata | server1 `/var/lib/jellyfin` | – |
 | csfloat-watch watches + seen IDs (SQLite) | PVC `csfloat-watch/csfloat-watch-data` | 1 GiB claim |
