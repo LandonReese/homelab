@@ -137,7 +137,6 @@ if [ "$HOST_KEY" = server1 ]; then
     (cd "$UHOME/$LANDONSERVER_REPO" && SUDO_USER="$U" ./deploy/install.sh)
   fi
   step "app repo checkouts"
-  clone "$COMMHUB_REPO" "$UHOME/$COMMHUB_REPO" || true
   [ -d "$UHOME/homelab/.git" ] || as_user git clone -q "https://github.com/$GITHUB_OWNER/$HOMELAB_REPO.git" "$UHOME/homelab"
   install -d -o "$U" -g "$U" "$MEDIA_PATH"
   if need_secret env/media-server.env; then

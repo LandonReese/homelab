@@ -21,7 +21,7 @@ Read `CLAUDE.md` first: its hard rules (public repo, ask before pushing to clust
 Run this when asked, and after any change made outside git.
 
 - Host facts: hostname, IPs, k3s version, enabled units, cloudflared hostnames, packages (`pacman -Qqe` vs `hosts/packages/*.txt`). Compare with `inventory/homelab.env`.
-- Cluster: `kubectl get ns,deploy,sts,ds,ingress -A`. Anything not defined under `apps/`, `infrastructure/`, the Flux csgo-hub source, or the documented hand-applied communication-hub is drift.
+- Cluster: `kubectl get ns,deploy,sts,ds,ingress -A`. Anything not defined under `apps/`, `infrastructure/` or the Flux csgo-hub source is drift.
 - Fix drift by encoding the change in the repo (preferred) or by reverting live, **with the user's choice**. Then update `docs/architecture.md` and set its "Last verified" line to today's date and the check-state summary.
 
 ## 3. Making a change

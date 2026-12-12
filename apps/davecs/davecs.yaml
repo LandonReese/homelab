@@ -2,8 +2,8 @@
 # Steam inventory every 6 hours. Code: LandonReese/davecs (private; CI builds the image).
 # Deploy a new version by bumping the image sha tag below.
 #
-# Preview: https://museum.tail2d1c89.ts.net (tailnet only). Public: davecs.com, once the
-# communication-hub Ingress for that host is gone (see docs/decisions.md 2026-12-12).
+# Public: https://davecs.com (Cloudflare tunnel on server1 -> Traefik -> this Ingress).
+# Also on the tailnet: https://museum.tail2d1c89.ts.net
 #
 # Secret davecs/ghcr-pull (docker-registry, ghcr.io): the image is private. See docs/secrets.md.
 apiVersion: v1
@@ -108,3 +108,23 @@ spec:
         number: 8080
   tls:
     - hosts: [museum]
+---
+# https://davecs.com (public, through the server1 Cloudflare tunnel and Traefik)
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: davecs
+  namespace: davecs
+spec:
+  ingressClassName: traefik
+  rules:
+    - host: davecs.com
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: davecs
+                port:
+                  number: 8080

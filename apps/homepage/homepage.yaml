@@ -67,12 +67,12 @@ data:
         columns: 4
   services.yaml: |
     - Projects:
-        - Communication Hub:
-            icon: mdi-forum
+        - CS2 Skin Museum:
+            icon: mdi-bank
             href: https://davecs.com
-            description: davecs.com · Kubernetes
-            namespace: communication-hub
-            podSelector: app in (frontend,backend,postgres,livekit)
+            description: davecs.com · Steam-synced collection
+            namespace: davecs
+            podSelector: app.kubernetes.io/name=davecs
             siteMonitor: https://davecs.com
         - CS:GO Hub:
             icon: mdi-pistol
@@ -137,9 +137,9 @@ data:
         - homelab:
             - icon: github.png
               href: https://github.com/LandonReese/homelab
-        - Communication-Hub:
+        - davecs:
             - icon: github.png
-              href: https://github.com/LandonReese/Communication-Hub
+              href: https://github.com/LandonReese/davecs
         - csgo-hub:
             - icon: github.png
               href: https://github.com/LandonReese/csgo-hub
@@ -193,7 +193,7 @@ spec:
         app.kubernetes.io/name: homepage
       annotations:
         # bump to force a restart after editing the ConfigMap
-        homelab/config-rev: "4"
+        homelab/config-rev: "5"
     spec:
       serviceAccountName: homepage
       automountServiceAccountToken: true

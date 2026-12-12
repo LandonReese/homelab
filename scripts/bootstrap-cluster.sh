@@ -36,13 +36,6 @@ for k in flux-system infrastructure apps; do
   kubectl -n flux-system wait --for=condition=Ready kustomization "$k" --timeout=600s || echo "WARN: $k not Ready yet"
 done
 
-step "communication-hub (not managed by Flux yet — applied from its repo)"
-CH="$HOME/$COMMHUB_REPO/deploy/k8s"
-if [ -d "$CH" ]; then
-  echo "NOTE: the repo pins frontend to :latest; the cluster ran a fixed tag before. See docs/decisions.md."
-  kubectl apply -k "$CH"
-else echo "SKIPPED: $CH missing (clone $GITHUB_OWNER/$COMMHUB_REPO first)"; fi
-
 step "status"
 flux get all -A 2>/dev/null | head -40 || kubectl -n flux-system get kustomizations,helmreleases
 cat <<EOF

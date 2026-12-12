@@ -60,7 +60,7 @@ anything it skipped.
 ```
 
 This restores the cluster Secrets, installs Flux from `clusters/my-homelab/flux-system`, and
-waits for Flux to apply `infrastructure/` and `apps/`. It then applies communication-hub from its repo.
+waits for Flux to apply `infrastructure/` and `apps/`.
 
 ## 5. Restore data
 
@@ -83,7 +83,6 @@ restic restore latest --target /tmp/r          # then copy what you need from /t
 - server1: `/host/jellyfin` → `/var/lib/jellyfin` (stop jellyfin first); `/host/k3s-storage/<pvc dir>` → the
   new PVC's dir under `/var/lib/rancher/k3s/storage/` (scale the app to 0 first).
 - server2: Postgres dumps are in `/dumps`:
-  - communication-hub: `kubectl -n communication-hub exec -i postgres-0 -- pg_restore -U <user> -d <db> --clean --if-exists < communication-hub.dump`
   - csgo-hub (docker): `docker compose exec -T postgres pg_restore -U csgohub -d csgohub --clean --if-exists < csgo-hub.dump`
 - media → `/home/landon/homelab/media` on server1: **not backed up**, restore from wherever you keep copies.
 - If a repo server's disk is gone, its repo is gone too: take a fresh backup as soon as the cluster is up.
