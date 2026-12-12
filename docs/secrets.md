@@ -9,8 +9,6 @@ all of them into one gpg-encrypted bundle, which you store off the servers.
 | k3s cluster token | server1 `/var/lib/rancher/k3s/server/token` | `k3s/token` | A new install makes one. Every agent must then rejoin with it |
 | Flux deploy key (read-only) | server1 `~/.ssh/flux-homelab-deploy`, k8s `flux-system/flux-system` | `flux/` | `ssh-keygen`, then add the key at GitHub → homelab → Settings → Deploy keys |
 | Tailscale operator OAuth | k8s `tailscale/operator-oauth` | `k8s/` | Tailscale admin → Settings → OAuth clients (Devices Core + Auth Keys, tag `tag:k8s-operator`) |
-| communication-hub app secrets | k8s `communication-hub/communication-hub-secrets` | `k8s/` | values come from the app; see the Communication-Hub repo |
-| GHCR pull secret | k8s `communication-hub/ghcr-pull` | `k8s/` | GitHub PAT with `read:packages` → `kubectl create secret docker-registry` |
 | Tunnel davecs.com | server1 `/etc/cloudflared/<id>.json` | `cloudflared/server1/` | `cloudflared tunnel token` / re-create the tunnel in Cloudflare |
 | Tunnel csgo-hub | server2 `~/.cloudflared/<id>.json`, `cert.pem` | `cloudflared/server2/` | same |
 | csgo-hub env (DB password…) | server2 `~/csgo-hub/.env` | `env/csgo-hub.env` | see `.env.example` in that repo |
@@ -30,7 +28,6 @@ all of them into one gpg-encrypted bundle, which you store off the servers.
 
 **Known gaps**
 
-- `communication-hub/ghcr-pull` likely holds an expired token: copying it to csfloat-watch could not pull (2026-11-30). Communication-hub only runs because its images are cached, so a redeploy or new node will fail to pull. Refresh it with a new PAT.
 - `apps/sample-secret/secret.sops.yaml` is encrypted to an age key that no longer exists, so it is disabled.
 
 When you add a secret, add a row here, add it to `K8S_SECRETS` in `scripts/backup-secrets.sh` if it's a k8s Secret, and take a fresh backup.

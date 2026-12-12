@@ -82,8 +82,6 @@ A deploy key is scoped to this one repo and never expires.
 - **Alerts have no destination yet (2026-12-12).** No Discord channel for now, so Gatus, Flux and Beszel
   record problems but notify no one: check https://status.tail2d1c89.ts.net or `make status`. Add a webhook
   with `./scripts/create-ops-secrets.sh --discord`.
-- **communication-hub → Flux.** It's applied by hand today. Its repo pins frontend `:latest`, but
-  the cluster runs `voice-202605162252`, so pin tags before handing it to Flux (needs a deploy key; the repo is private).
 - **Offsite backups.** Backblaze B2 bucket + `restic copy` from both repos. Needs your B2 account.
 - **Legacy docker filebrowser** on server1 :3333 is also archived upstream: retire it?
 - ~~**csgo-hub Postgres listens on server2's LAN :5432**~~ Done: it now binds to 127.0.0.1, and since 2026-12-12 the `dump-csgo-hub` job uses host networking to reach it (it had failed every night since the change).

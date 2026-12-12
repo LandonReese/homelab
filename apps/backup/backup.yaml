@@ -220,7 +220,7 @@ spec:
                 - { name: BACKUP_PATHS, value: "/dumps /host/k3s-storage" }
                 # Live Postgres data dirs are not consistent on disk; the dumps above cover them.
                 - { name: EXCLUDES, value: "*_data-postgres-0 *_data-glitchtip-postgres-0" }
-                - { name: FRESH_FILES, value: "/dumps/communication-hub.dump /dumps/csgo-hub.dump" }
+                - { name: FRESH_FILES, value: "/dumps/csgo-hub.dump" }
                 - name: RESTIC_PASSWORD
                   valueFrom: { secretKeyRef: { name: restic, key: RESTIC_PASSWORD } }
                 - name: GATUS_TOKEN
@@ -275,55 +275,6 @@ spec:
               env:
                 - name: PGPASSWORD
                   valueFrom: { secretKeyRef: { name: csgo-hub-db, key: PGPASSWORD } }
-              resources:
-                requests: { cpu: 20m, memory: 64Mi }
-                limits: { memory: 512Mi }
-              volumeMounts: [{ name: dumps, mountPath: /dumps }]
-          volumes:
-            - { name: dumps, hostPath: { path: /home/landon/backups/dumps, type: DirectoryOrCreate } }
----
-# Lives in the communication-hub namespace so it can read that app's own DB settings and
-# password (Secrets can't be referenced across namespaces). Writes to server2's dumps folder.
-apiVersion: batch/v1
-kind: CronJob
-metadata:
-  name: dump-communication-hub
-  namespace: communication-hub
-spec:
-  schedule: "0 3 * * *"
-  timeZone: UTC
-  concurrencyPolicy: Forbid
-  successfulJobsHistoryLimit: 3
-  failedJobsHistoryLimit: 3
-  jobTemplate:
-    spec:
-      backoffLimit: 2
-      activeDeadlineSeconds: 1800
-      template:
-        spec:
-          restartPolicy: Never
-          nodeSelector: { kubernetes.io/hostname: landonserver2 }
-          containers:
-            - name: pg-dump
-              image: postgres:16.16-alpine
-              command:
-                - /bin/sh
-                - -ec
-                - |
-                  pg_dump -h "$POSTGRES_HOST" -p "$POSTGRES_PORT" -U "$POSTGRES_USER" -Fc "$POSTGRES_DB" > /dumps/communication-hub.dump.tmp
-                  mv /dumps/communication-hub.dump.tmp /dumps/communication-hub.dump
-                  ls -l /dumps/communication-hub.dump
-              env:
-                - name: POSTGRES_HOST
-                  valueFrom: { configMapKeyRef: { name: communication-hub-config, key: POSTGRES_HOST } }
-                - name: POSTGRES_PORT
-                  valueFrom: { configMapKeyRef: { name: communication-hub-config, key: POSTGRES_PORT } }
-                - name: POSTGRES_USER
-                  valueFrom: { configMapKeyRef: { name: communication-hub-config, key: POSTGRES_USER } }
-                - name: POSTGRES_DB
-                  valueFrom: { configMapKeyRef: { name: communication-hub-config, key: POSTGRES_DB } }
-                - name: PGPASSWORD
-                  valueFrom: { secretKeyRef: { name: communication-hub-secrets, key: POSTGRES_PASSWORD } }
               resources:
                 requests: { cpu: 20m, memory: 64Mi }
                 limits: { memory: 512Mi }

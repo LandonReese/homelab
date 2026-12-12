@@ -19,7 +19,7 @@ flowchart LR
   subgraph LAN["LAN 192.168.1.0/24"]
     subgraph S1["server1 · landonserver1 · .50 · k3s server"]
       T1[Traefik :80/:443]
-      CH[communication-hub]
+      CH[davecs: CS2 Skin Museum]
       UI[Homepage · Headlamp · Files · csfloat-watch]
       REPO1[(restic repo: server2's data)]
       TSO[Tailscale operator + proxies]
@@ -62,12 +62,12 @@ pinned or where its data lives.
 |---|---|---|
 | Flux itself | `clusters/my-homelab/flux-system/` | `bootstrap-cluster.sh` once, then Flux updates itself |
 | Tailscale operator | `infrastructure/tailscale-operator/` | Flux (`infrastructure` Kustomization) |
+| davecs (The CS2 Skin Museum) | code `LandonReese/davecs` (CI → ghcr.io); manifest `apps/davecs` | Flux. Deploy a new version by bumping the image sha tag |
 | Homepage, Headlamp, FileBrowser Quantum, Gatus, Beszel, GlitchTip, backups | `apps/*` | Flux (`apps` Kustomization) |
 | Flux → Discord alerts | `infrastructure/flux-alerts/` | Flux (`infrastructure` Kustomization) |
 | Their Secrets | `scripts/create-ops-secrets.sh` | you, once (values never in git) |
 | Version bumps | `renovate.json` | Renovate GitHub app opens PRs (Saturdays); you merge |
 | csfloat-watch | code `LandonReese/CounterStrike` → `csfloat-watch/` (CI → ghcr.io); manifest `apps/csfloat-watch` | Flux. Deploy a new version by bumping the image sha tag |
-| communication-hub | `LandonReese/Communication-Hub` → `deploy/k8s` | **by hand** (`kubectl apply -k`). Not in Flux yet |
 | csgo-hub (live site) | `~/csgo-hub/docker-compose.yml` on server2 | docker compose (`restart: always`) |
 | Host config | `hosts/setup-host.sh` + `hosts/templates/` | you, with sudo |
 
@@ -82,7 +82,7 @@ pinned or where its data lives.
 | https://beszel.tail2d1c89.ts.net | Beszel: CPU/RAM/disk/temps per server, docker containers, alerts | tailnet only |
 | https://glitchtip.tail2d1c89.ts.net | GlitchTip: server-side error tracking (Sentry SDK DSNs) | tailnet only |
 | https://csfloat-watch.tail2d1c89.ts.net | csfloat-watch: CSFloat search URLs → Discord alerts (also a Discord bot: `!add` `!remove` `!list`) | tailnet only |
-| https://davecs.com | communication-hub (via server1 tunnel → Traefik) | public |
+| https://davecs.com | The CS2 Skin Museum, `apps/davecs` (via server1 tunnel → Traefik); also `museum.tail2d1c89.ts.net` | public |
 | https://csgo-hub.com | csgo-hub docker frontend (via server2 tunnel) | public |
 | http://192.168.1.50:8095 / :8096 | media-uploader / Jellyfin | LAN only |
 | `ssh server1` / `ssh server2` | hosts (key auth, user `landon`) | LAN; tailnet IPs also work |
@@ -92,7 +92,7 @@ pinned or where its data lives.
 | Data | Where | Size (2026-11-30) |
 |---|---|---|
 | Media library | server1 `/home/landon/homelab/media` | 107 GB |
-| communication-hub Postgres + uploads | PVCs (local-path) on server2 | 5 + 10 GiB claims |
+| CS2 museum cache (SQLite + item images; sold items stay as past exhibits) | PVC `davecs/davecs-data` | 2 GiB claim |
 | csgo-hub Postgres (live) | docker volume `postgres_data` on server2 | – |
 | Jellyfin config/metadata | server1 `/var/lib/jellyfin` | – |
 | csfloat-watch watches + seen IDs (SQLite) | PVC `csfloat-watch/csfloat-watch-data` | 1 GiB claim |
@@ -107,7 +107,7 @@ restic, nightly, each server to the **other** server (restic encrypts; password 
 
 | Job (UTC) | Runs on | Backs up | Repo |
 |---|---|---|---|
-| 03:00 `dump-communication-hub`, `dump-csgo-hub` | server2 | `pg_dump -Fc` of both app databases → server2 `/home/landon/backups/dumps` | (input to the next job) |
+| 03:00 `dump-csgo-hub` | server2 | `pg_dump -Fc` of the csgo-hub database → server2 `/home/landon/backups/dumps` | (input to the next job) |
 | 03:15 `backup-server1` | server1 | `/var/lib/jellyfin` (minus transcodes/cache), all local-path PVCs on server1 | `repo-on-server2` → server2 `/home/landon/backups/restic/server1` |
 | 03:45 `backup-server2` | server2 | the dumps, all local-path PVCs on server2 except live Postgres dirs | `repo-on-server1` → server1 `/home/landon/backups/restic/server2` |
 

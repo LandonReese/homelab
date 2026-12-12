@@ -1,4 +1,4 @@
-# server1: system-wide tunnel for davecs.com (communication-hub via Traefik)
+# server1: system-wide tunnel for davecs.com (the CS2 Skin Museum via Traefik)
 [Unit]
 Description=cloudflared
 After=network-online.target

@@ -13,8 +13,6 @@ OUT_DIR="${1:-$HOME/homelab-backups}"
 KC='export KUBECONFIG=~/.kube/config;'
 # namespace/name of every Secret that cannot be regenerated. Keep docs/secrets.md in sync.
 K8S_SECRETS=(
-  communication-hub/communication-hub-secrets
-  communication-hub/ghcr-pull
   tailscale/operator-oauth
   csfloat-watch/csfloat-watch
   csfloat-watch/ghcr-pull
