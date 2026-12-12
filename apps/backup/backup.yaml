@@ -259,6 +259,9 @@ spec:
         spec:
           restartPolicy: Never
           nodeSelector: { kubernetes.io/hostname: landonserver2 }
+          # csgo-hub Postgres listens on 127.0.0.1:5432 on server2 only, so use the host network.
+          hostNetwork: true
+          dnsPolicy: ClusterFirstWithHostNet
           containers:
             - name: pg-dump
               image: postgres:16.16-alpine
@@ -266,7 +269,7 @@ spec:
                 - /bin/sh
                 - -ec
                 - |
-                  pg_dump -h 192.168.1.51 -p 5432 -U csgohub -Fc csgohub > /dumps/csgo-hub.dump.tmp
+                  pg_dump -h 127.0.0.1 -p 5432 -U csgohub -Fc csgohub > /dumps/csgo-hub.dump.tmp
                   mv /dumps/csgo-hub.dump.tmp /dumps/csgo-hub.dump
                   ls -l /dumps/csgo-hub.dump
               env:
