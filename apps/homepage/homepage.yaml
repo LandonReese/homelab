@@ -67,10 +67,10 @@ data:
         columns: 4
   services.yaml: |
     - Projects:
-        - CS2 Skin Museum:
+        - The 0.007 Collection:
             icon: mdi-bank
             href: https://davecs.com
-            description: davecs.com · Steam-synced collection
+            description: davecs.com · Dave's CS2 skins
             namespace: davecs
             podSelector: app.kubernetes.io/name=davecs
             siteMonitor: https://davecs.com
@@ -193,7 +193,7 @@ spec:
         app.kubernetes.io/name: homepage
       annotations:
         # bump to force a restart after editing the ConfigMap
-        homelab/config-rev: "5"
+        homelab/config-rev: "6"
     spec:
       serviceAccountName: homepage
       automountServiceAccountToken: true

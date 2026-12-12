@@ -19,7 +19,7 @@ flowchart LR
   subgraph LAN["LAN 192.168.1.0/24"]
     subgraph S1["server1 · landonserver1 · .50 · k3s server"]
       T1[Traefik :80/:443]
-      CH[davecs: CS2 Skin Museum]
+      CH[davecs: The 0.007 Collection]
       UI[Homepage · Headlamp · Files · csfloat-watch]
       REPO1[(restic repo: server2's data)]
       TSO[Tailscale operator + proxies]
@@ -62,7 +62,7 @@ pinned or where its data lives.
 |---|---|---|
 | Flux itself | `clusters/my-homelab/flux-system/` | `bootstrap-cluster.sh` once, then Flux updates itself |
 | Tailscale operator | `infrastructure/tailscale-operator/` | Flux (`infrastructure` Kustomization) |
-| davecs (The CS2 Skin Museum) | code `LandonReese/davecs` (CI → ghcr.io); manifest `apps/davecs` | Flux. Deploy a new version by bumping the image sha tag |
+| davecs (The 0.007 Collection) | code `LandonReese/davecs` (CI → ghcr.io); manifest `apps/davecs` | Flux. Deploy a new version by bumping the image sha tag |
 | Homepage, Headlamp, FileBrowser Quantum, Gatus, Beszel, GlitchTip, backups | `apps/*` | Flux (`apps` Kustomization) |
 | Flux → Discord alerts | `infrastructure/flux-alerts/` | Flux (`infrastructure` Kustomization) |
 | Their Secrets | `scripts/create-ops-secrets.sh` | you, once (values never in git) |
@@ -82,7 +82,7 @@ pinned or where its data lives.
 | https://beszel.tail2d1c89.ts.net | Beszel: CPU/RAM/disk/temps per server, docker containers, alerts | tailnet only |
 | https://glitchtip.tail2d1c89.ts.net | GlitchTip: server-side error tracking (Sentry SDK DSNs) | tailnet only |
 | https://csfloat-watch.tail2d1c89.ts.net | csfloat-watch: CSFloat search URLs → Discord alerts (also a Discord bot: `!add` `!remove` `!list`) | tailnet only |
-| https://davecs.com | The CS2 Skin Museum, `apps/davecs` (via server1 tunnel → Traefik); also `museum.tail2d1c89.ts.net` | public |
+| https://davecs.com | The 0.007 Collection, `apps/davecs` (via server1 tunnel → Traefik); also `museum.tail2d1c89.ts.net` | public |
 | https://csgo-hub.com | csgo-hub docker frontend (via server2 tunnel) | public |
 | http://192.168.1.50:8095 / :8096 | media-uploader / Jellyfin | LAN only |
 | `ssh server1` / `ssh server2` | hosts (key auth, user `landon`) | LAN; tailnet IPs also work |

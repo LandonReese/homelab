@@ -1,4 +1,4 @@
-# davecs: The CS2 Skin Museum, Landon's CS2 collection laid out as levels you scroll down, synced from the public
+# davecs: The 0.007 Collection, Dave's CS2 skins on a weapon wall behind a spy's bookshelf, synced from the public
 # Steam inventory every 6 hours. Code: LandonReese/davecs (private; CI builds the image).
 # Deploy a new version by bumping the image sha tag below.
 #
@@ -89,11 +89,11 @@ spec:
         fsGroup: 1000
       containers:
         - name: davecs
-          image: ghcr.io/landonreese/davecs:sha-4baec424e65dff763f356235960cb1af5d7ca824
+          image: ghcr.io/landonreese/davecs:sha-02bb5d5abc6c6bedcb22d81d9938384ece9cec72
           env:
             - { name: STEAM_ID, value: "https://steamcommunity.com/id/paintballdave/" }
             - { name: SYNC_HOURS, value: "6" }
-            - { name: CURATOR, value: Landon }
+            - { name: CURATOR, value: Dave }
             - { name: DATA_DIR, value: /data }
             - { name: LEVELS_FILE, value: /config/levels.txt }
           ports:
