@@ -34,19 +34,23 @@ metadata:
   namespace: davecs
 data:
   levels.txt: |
-    # The museum's levels, top to bottom. Edit, push, and the site updates within a minute.
+    # The wall's levels, top to bottom. Edit, push, and the site updates within a minute.
     #
     # "## Name" starts a level. Under it:
-    #   type: pistols          every item of a type (knives gloves rifles snipers pistols smgs heavy agents)
+    #   type: pistols          pieces of a type (knives gloves rifles snipers pistols smgs heavy agents)
     #   Zeus                   any item whose name contains that text (case doesn't matter)
     #   AWP | The Prince @ 0.007   only the copy whose float starts with 0.007
     #   *                      everything no other level takes
-    # Name lines win over type lines, which win over "*". Items no level takes aren't shown.
-    # Delete every "##" level to go back to one floor per rarity.
+    # Name lines win over type lines, which win over "*".
+    # Delete every "##" level to go back to one rack per rarity.
 
-    # Show only copies whose float starts with one of these; the "except" types always show.
-    only floats: 0.007 0.07
-    except: agents gloves
+    # The showcase: only red/maroon skins whose float starts with 0.007.
+    # Everything else goes to Other / Misc at the bottom.
+    require: red 0.007
+
+    # "Red" is read from each skin's picture. If it gets one wrong, correct it here:
+    #   red: SG 553 | Integrale
+    #   not red: MAC-10 | Pipe Down
 
     ## Agents, Knives & Gloves
     type: agents knives gloves
@@ -57,10 +61,12 @@ data:
 
     ## Heavy, SMGs & More
     type: heavy smgs
-    *
 
     ## Rifles & Snipers
     type: rifles snipers
+
+    ## Other / Misc
+    *
 ---
 apiVersion: apps/v1
 kind: Deployment
@@ -89,7 +95,7 @@ spec:
         fsGroup: 1000
       containers:
         - name: davecs
-          image: ghcr.io/landonreese/davecs:sha-23318e53a88de71b3e549644d6415e265701a1ff
+          image: ghcr.io/landonreese/davecs:sha-d4df7704c9221aaadd493515276c7b5fb23c6314
           env:
             - { name: STEAM_ID, value: "https://steamcommunity.com/id/paintballdave/" }
             - { name: SYNC_HOURS, value: "6" }
