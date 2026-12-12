@@ -17,7 +17,7 @@ is pinned; blank means it can run on either node.
 | [beszel](../apps/beszel/) | Host metrics (CPU, RAM, disk, temps) and alerts; agent on every node | `beszel` | hub: server2 | `henrygd/beszel`, `henrygd/beszel-agent` | PVC `beszel-data`, backed up |
 | [glitchtip](../apps/glitchtip/) | Error tracking (Sentry-compatible), server-side errors only | `glitchtip` | server2 | `glitchtip/glitchtip`, `postgres` | PVCs, **not** backed up (30-day retention) |
 | [backup](../apps/backup/) | Nightly restic backups, each server to the other | – | both | `restic/restic`, `restic/rest-server`, `postgres` | the backups themselves; see [architecture](architecture.md#backups-appsbackup-since-2026-12-03) |
-| [davecs](../apps/davecs/) | The 0.007 Collection: Dave's Steam inventory (with floats), synced every 6 h onto a weapon wall behind a spy-office bookshelf. Levels and float filter: ConfigMap `davecs-levels`. Code: `LandonReese/davecs` | davecs.com (public); `museum` | | `ghcr.io/landonreese/davecs` (CI, private, bumped by hand) | PVC `davecs-data` (SQLite + images), backed up |
+| [davecs](../apps/davecs/) | The 0.007 Collection: Dave's Steam inventory (with floats), synced every 6 h onto a weapon wall behind a spy-office bookshelf. Levels (red/maroon 0.007 showcase, then Other / Misc): ConfigMap `davecs-levels`. Code: `LandonReese/davecs` | davecs.com (public); `museum` | | `ghcr.io/landonreese/davecs` (CI, private, bumped by hand) | PVC `davecs-data` (SQLite + images), backed up |
 | [sample-secret](../apps/sample-secret/) | **Disabled.** SOPS test whose age key is lost; candidate for removal | – | – | – | – |
 
 Exact image versions live in each app's YAML (Renovate bumps them). Cluster services
