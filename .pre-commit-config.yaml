@@ -1,0 +1,40 @@
+# Runs on every `git commit` once installed (`make setup-dev`). Uses the tools on
+# your PATH, so it matches `make lint` and CI exactly. Skip once: git commit --no-verify
+repos:
+  - repo: local
+    hooks:
+      - id: lint-secrets
+        name: gitleaks (no secrets in a public repo)
+        entry: gitleaks git --pre-commit --staged --redact --no-banner
+        language: system
+        pass_filenames: false
+      - id: lint-yaml
+        name: yamllint
+        entry: ./scripts/lint.sh yaml
+        language: system
+        files: \.ya?ml$
+        pass_filenames: false
+      - id: lint-k8s
+        name: kustomize build + kubeconform
+        entry: ./scripts/lint.sh k8s
+        language: system
+        files: ^(apps|infrastructure|clusters)/
+        pass_filenames: false
+      - id: lint-shell
+        name: shellcheck
+        entry: ./scripts/lint.sh shell
+        language: system
+        files: \.sh$
+        pass_filenames: false
+      - id: lint-docs
+        name: markdownlint
+        entry: ./scripts/lint.sh docs
+        language: system
+        files: \.md$
+        pass_filenames: false
+      - id: lint-apps
+        name: app wiring
+        entry: ./scripts/lint.sh apps
+        language: system
+        files: ^(apps/|docs/apps\.md)
+        pass_filenames: false

@@ -7,6 +7,10 @@
 #
 #   ./scripts/create-ops-secrets.sh            # backup, gatus, flux alerts, glitchtip
 #   ./scripts/create-ops-secrets.sh --beszel   # beszel/beszel-agent (KEY + TOKEN from the hub UI)
+#   ./scripts/create-ops-secrets.sh --discord  # add or replace the Discord webhook (Gatus + Flux alerts)
+#
+# Discord is optional: press Enter at the webhook prompt to skip it. Gatus still checks
+# everything and records backup heartbeats; it just doesn't alert.
 #
 # Afterwards: ./scripts/backup-secrets.sh, because the restic password only lives in the cluster
 # and in that bundle.
@@ -30,13 +34,31 @@ if [ "${1:-}" = --beszel ]; then
   exit 0
 fi
 
-for ns in backup gatus glitchtip flux-system; do need_ns $ns; done
-WEBHOOK=""
+WEBHOOK="" ASKED=no
+# usage: ask_webhook [required]. Empty answer = no Discord alerts (unless required).
 ask_webhook() {
-  [ -n "$WEBHOOK" ] && return
-  read -rsp "Discord webhook URL for the alerts channel (Channel -> Integrations -> Webhooks): " WEBHOOK; echo
+  [ $ASKED = yes ] && return; ASKED=yes
+  read -rsp "Discord webhook URL for the alerts channel (Channel -> Integrations -> Webhooks; Enter = no Discord for now): " WEBHOOK; echo
+  if [ -z "$WEBHOOK" ] && [ "${1:-}" != required ]; then
+    echo "  no Discord: alerts are off. Add one later with: $0 --discord"; return
+  fi
   case $WEBHOOK in https://discord.com/api/webhooks/*|https://discordapp.com/api/webhooks/*) ;; *) echo "that is not a Discord webhook URL"; exit 1;; esac
 }
+
+if [ "${1:-}" = --discord ]; then
+  # Add or replace the Discord webhook for Gatus and Flux alerts. Keeps Gatus's heartbeat token.
+  need_ns gatus; need_ns flux-system
+  ask_webhook required
+  TOKEN=$(kc -n backup get secret restic -o "jsonpath={.data.GATUS_TOKEN}" | base64 -d)
+  printf 'DISCORD_WEBHOOK_URL=%s\nHEARTBEAT_TOKEN=%s\n' "$WEBHOOK" "$TOKEN" | mk gatus gatus
+  printf 'address=%s\n' "$WEBHOOK" | mk flux-system discord-webhook
+  unset TOKEN WEBHOOK
+  kc -n gatus rollout restart deploy/gatus >/dev/null && echo "  restarted Gatus to load the webhook"
+  echo "Next: ./scripts/backup-secrets.sh"
+  exit 0
+fi
+
+for ns in backup gatus glitchtip flux-system; do need_ns $ns; done
 
 echo "==> backup/restic"
 if exists backup restic; then echo "  exists, kept"
@@ -54,7 +76,11 @@ fi
 
 echo "==> flux-system/discord-webhook"
 if exists flux-system discord-webhook; then echo "  exists, kept"
-else ask_webhook; printf 'address=%s\n' "$WEBHOOK" | mk flux-system discord-webhook; fi
+else
+  ask_webhook
+  if [ -n "$WEBHOOK" ]; then printf 'address=%s\n' "$WEBHOOK" | mk flux-system discord-webhook
+  else echo "  skipped (no Discord): Flux won't send alerts"; fi
+fi
 
 echo "==> backup/csgo-hub-db (password copied from server2 ~/csgo-hub/.env)"
 if exists backup csgo-hub-db; then echo "  exists, kept"
