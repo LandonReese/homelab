@@ -1,4 +1,4 @@
-# davecs: The 0.007 Collection, Dave's CS2 skins on a weapon wall behind a safehouse's frosted glass, synced from the public
+# davecs: The 0.007 Collection, Dave's CS2 skins on a weapon wall behind the frosted glass of an underground spy bunker, synced from the public
 # Steam inventory every 6 hours. Code: LandonReese/davecs (private; CI builds the image).
 # Deploy a new version by bumping the image sha tag below.
 #
@@ -95,7 +95,7 @@ spec:
         fsGroup: 1000
       containers:
         - name: davecs
-          image: ghcr.io/landonreese/davecs:sha-ffe3676c54274b1d9a5a3c5c2f6e8c2eedb24602
+          image: ghcr.io/landonreese/davecs:sha-047f6e8a7f6dfa5d7f016c2afcbb7f3145da7484
           env:
             - { name: STEAM_ID, value: "https://steamcommunity.com/id/paintballdave/" }
             - { name: SYNC_HOURS, value: "6" }
