@@ -95,7 +95,7 @@ spec:
         fsGroup: 1000
       containers:
         - name: davecs
-          image: ghcr.io/landonreese/davecs:sha-ffe3676c54274b1d9a5a3c5c2f6e8c2eedb24602
+          image: ghcr.io/landonreese/davecs:sha-cc901c0a843b29ce98f006b3fc762a71a122f54e
           env:
             - { name: STEAM_ID, value: "https://steamcommunity.com/id/paintballdave/" }
             - { name: SYNC_HOURS, value: "6" }
