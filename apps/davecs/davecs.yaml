@@ -48,6 +48,10 @@ data:
     # Everything else goes to Other / Misc at the bottom.
     require: red 0.007
 
+    # Show nothing but 0.007s: every copy whose float doesn't start with 0.007 is hidden,
+    # and so is anything without a float (agents). To keep agents anyway: except: agents
+    only floats: 0.007
+
     # "Red" is read from each skin's picture. If it gets one wrong, correct it here:
     #   red: SG 553 | Integrale
     #   not red: MAC-10 | Pipe Down
